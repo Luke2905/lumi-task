@@ -127,6 +127,7 @@ export interface AppSettings {
   reminderMinutesBefore: number
   syncIntervalMinutes: number
   minimizeToTrayOnClose: boolean
+  launchOnStartup: boolean
   googleClientId: string
   outlookClientId: string
   llmProvider: LlmProviderType

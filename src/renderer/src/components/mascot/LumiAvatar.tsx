@@ -13,6 +13,109 @@ interface LumiAvatarProps {
   focusActive?: boolean
 }
 
+interface LimbPose {
+  leftArm: number | number[]
+  rightArm: number | number[]
+  leftLeg: number | number[]
+  rightLeg: number | number[]
+  headRotate: number | number[]
+  headY: number | number[]
+  torsoRotate: number | number[]
+}
+
+const MOOD_POSES: Record<MascotMood, LimbPose> = {
+  idle: {
+    leftArm: [6, -4, 6],
+    rightArm: [-6, 4, -6],
+    leftLeg: 0,
+    rightLeg: 0,
+    headRotate: [-1.5, 1.5, -1.5],
+    headY: [0, -1, 0],
+    torsoRotate: 0
+  },
+  listening: {
+    leftArm: 12,
+    rightArm: [-148, -142, -148],
+    leftLeg: 3,
+    rightLeg: -3,
+    headRotate: -7,
+    headY: 1,
+    torsoRotate: -4
+  },
+  thinking: {
+    leftArm: 34,
+    rightArm: [122, 127, 122],
+    leftLeg: 4,
+    rightLeg: -2,
+    headRotate: [9, 12, 9],
+    headY: -1,
+    torsoRotate: 3
+  },
+  happy: {
+    leftArm: [126, 144, 126],
+    rightArm: [-126, -144, -126],
+    leftLeg: [16, -4, 16],
+    rightLeg: [-16, 4, -16],
+    headRotate: [-6, 6, -6],
+    headY: [0, -3, 0],
+    torsoRotate: [-4, 4, -4]
+  },
+  playing: {
+    leftArm: [132, 28, 132],
+    rightArm: [-28, -132, -28],
+    leftLeg: [15, -8, 15],
+    rightLeg: [-8, 15, -8],
+    headRotate: [-8, 8, -8],
+    headY: [0, -2.5, 0],
+    torsoRotate: [-6, 6, -6]
+  },
+  petted: {
+    leftArm: [-40, -32, -40],
+    rightArm: [40, 32, 40],
+    leftLeg: -3,
+    rightLeg: 3,
+    headRotate: [-7, 7, -7],
+    headY: 1.5,
+    torsoRotate: [-3, 3, -3]
+  },
+  eating: {
+    leftArm: -34,
+    rightArm: [132, 120, 132],
+    leftLeg: 0,
+    rightLeg: 0,
+    headRotate: [3, -2, 3],
+    headY: [0, 1.5, 0],
+    torsoRotate: 2
+  },
+  alert: {
+    leftArm: [82, 96, 82],
+    rightArm: [-82, -96, -82],
+    leftLeg: 10,
+    rightLeg: -10,
+    headRotate: [-3, 3, -3],
+    headY: -2,
+    torsoRotate: 0
+  },
+  dragging: {
+    leftArm: [118, 145, 118],
+    rightArm: [-118, -145, -118],
+    leftLeg: [20, -14, 20],
+    rightLeg: [-14, 20, -14],
+    headRotate: [-6, 6, -6],
+    headY: -1,
+    torsoRotate: [-5, 5, -5]
+  },
+  sleepy: {
+    leftArm: -6,
+    rightArm: 6,
+    leftLeg: -4,
+    rightLeg: 4,
+    headRotate: [-10, -7, -10],
+    headY: [3, 4.5, 3],
+    torsoRotate: -2
+  }
+}
+
 export function LumiAvatar({
   mood = 'idle',
   skin = 'classic',
@@ -25,6 +128,7 @@ export function LumiAvatar({
   const uid = useId().replace(/:/g, '')
   const bodyGradId = `lumi-body-${uid}`
   const visorGradId = `lumi-visor-${uid}`
+  const metalGradId = `lumi-metal-${uid}`
 
   const [look, setLook] = useState({ x: 0, y: 0 })
   const [blinking, setBlinking] = useState(false)
@@ -44,7 +148,7 @@ export function LumiAvatar({
       const cy = window.innerHeight / 2
       const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 220))
       const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 220))
-      setLook({ x: dx * 3.2, y: dy * 2.2 })
+      setLook({ x: dx * 2.8, y: dy * 2.0 })
     }
     window.addEventListener('mousemove', onMove)
     return () => window.removeEventListener('mousemove', onMove)
@@ -74,27 +178,39 @@ export function LumiAvatar({
   const eyeColor = skinMeta.eyeColor
   const eyeScaleY = blinking ? 0.12 : 1
   const showGlasses = face === 'glasses' || focusActive
+  const pose = MOOD_POSES[mood]
+
+  const isEnergetic =
+    mood === 'happy' || mood === 'playing' || mood === 'petted' || mood === 'dragging'
+  const limbDuration = isEnergetic
+    ? 0.65
+    : mood === 'sleepy'
+      ? 3.8
+      : mood === 'eating'
+        ? 0.55
+        : 2.6
 
   const containerAnim =
     mood === 'happy' || mood === 'playing'
-      ? { y: [0, -10, 0, -6, 0], rotate: [0, -6, 6, 0] }
+      ? { y: [0, -8, 0, -5, 0] }
       : mood === 'petted'
-        ? { rotate: [-5, 5, -5, 5, 0], scale: [1, 1.05, 1] }
+        ? { scale: [1, 1.04, 1] }
         : mood === 'eating'
-          ? { y: [0, -3, 0, -3, 0], scale: [1, 1.03, 1, 1.03, 1] }
+          ? { y: [0, -2, 0, -2, 0] }
           : mood === 'alert'
-            ? { rotate: [-4, 4, -4, 4, 0] }
-            : mood === 'sleepy'
-              ? { y: [0, 3, 0], scaleY: [1, 0.97, 1], rotate: [-2, -1, -2] }
-              : { y: [0, -4, 0] }
+            ? { y: [0, -5, 0], rotate: [-2.5, 2.5, -2.5, 2.5, 0] }
+            : mood === 'dragging'
+              ? { y: [0, -3, 0], rotate: [-4, 4, -4] }
+              : mood === 'sleepy'
+                ? { y: [0, 2.5, 0] }
+                : { y: [0, -3.5, 0] }
 
   const renderEyes = () => {
     if (mood === 'sleepy') {
-      // Peaceful closed sleeping eyelids
       return (
         <>
-          <path d="M 40 55 Q 46 60 52 55" fill="none" stroke={eyeColor} strokeWidth="2.8" strokeLinecap="round" />
-          <path d="M 68 55 Q 74 60 80 55" fill="none" stroke={eyeColor} strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M 48 39 Q 53 43.5 58 39" fill="none" stroke={eyeColor} strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M 72 39 Q 77 43.5 82 39" fill="none" stroke={eyeColor} strokeWidth="2.4" strokeLinecap="round" />
         </>
       )
     }
@@ -103,17 +219,17 @@ export function LumiAvatar({
       return (
         <>
           <path
-            d="M 41 56 Q 46 49 51 56"
+            d="M 48.5 40 Q 53 34 57.5 40"
             fill="none"
             stroke={mood === 'petted' ? '#f472b6' : eyeColor}
-            strokeWidth="3.5"
+            strokeWidth="3"
             strokeLinecap="round"
           />
           <path
-            d="M 69 56 Q 74 49 79 56"
+            d="M 72.5 40 Q 77 34 81.5 40"
             fill="none"
             stroke={mood === 'petted' ? '#f472b6' : eyeColor}
-            strokeWidth="3.5"
+            strokeWidth="3"
             strokeLinecap="round"
           />
         </>
@@ -123,8 +239,10 @@ export function LumiAvatar({
     if (mood === 'dragging') {
       return (
         <>
-          <circle cx="46" cy="55" r="5.5" fill="none" stroke={eyeColor} strokeWidth="2.5" />
-          <circle cx="74" cy="55" r="5.5" fill="none" stroke={eyeColor} strokeWidth="2.5" />
+          <circle cx="53" cy="39" r="4.6" fill="none" stroke={eyeColor} strokeWidth="2.2" />
+          <circle cx="77" cy="39" r="4.6" fill="none" stroke={eyeColor} strokeWidth="2.2" />
+          <circle cx="53" cy="39" r="1.4" fill={eyeColor} />
+          <circle cx="77" cy="39" r="1.4" fill={eyeColor} />
         </>
       )
     }
@@ -132,12 +250,12 @@ export function LumiAvatar({
     if (face === 'pixel') {
       return (
         <>
-          <rect x="42" y={blinking ? 55 : 50} width="7" height={blinking ? 2 : 9} fill={eyeColor} />
-          <rect x="71" y={blinking ? 55 : 50} width="7" height={blinking ? 2 : 9} fill={eyeColor} />
+          <rect x="49.5" y={blinking ? 39 : 34.5} width="6" height={blinking ? 2 : 8} fill={eyeColor} />
+          <rect x="74.5" y={blinking ? 39 : 34.5} width="6" height={blinking ? 2 : 8} fill={eyeColor} />
           {!blinking && (
             <>
-              <rect x="43" y="51" width="2.5" height="2.5" fill="#ffffff" />
-              <rect x="72" y="51" width="2.5" height="2.5" fill="#ffffff" />
+              <rect x="50.5" y="35.5" width="2.2" height="2.2" fill="#ffffff" />
+              <rect x="75.5" y="35.5" width="2.2" height="2.2" fill="#ffffff" />
             </>
           )}
         </>
@@ -147,14 +265,14 @@ export function LumiAvatar({
     if (face === 'kawaii') {
       return (
         <>
-          <ellipse cx="46" cy="55" rx="6.2" ry={7.2 * eyeScaleY} fill={eyeColor} />
-          <ellipse cx="74" cy="55" rx="6.2" ry={7.2 * eyeScaleY} fill={eyeColor} />
+          <ellipse cx="53" cy="39" rx="5.2" ry={6 * eyeScaleY} fill={eyeColor} />
+          <ellipse cx="77" cy="39" rx="5.2" ry={6 * eyeScaleY} fill={eyeColor} />
           {!blinking && (
             <>
-              <circle cx="44" cy="52" r="2.3" fill="#ffffff" />
-              <circle cx="48.5" cy="57.5" r="1.1" fill="#ffffff" />
-              <circle cx="72" cy="52" r="2.3" fill="#ffffff" />
-              <circle cx="76.5" cy="57.5" r="1.1" fill="#ffffff" />
+              <circle cx="51.3" cy="36.5" r="2" fill="#ffffff" />
+              <circle cx="55.2" cy="41.2" r="1" fill="#ffffff" />
+              <circle cx="75.3" cy="36.5" r="2" fill="#ffffff" />
+              <circle cx="79.2" cy="41.2" r="1" fill="#ffffff" />
             </>
           )}
         </>
@@ -164,8 +282,8 @@ export function LumiAvatar({
     if (face === 'minimal') {
       return (
         <>
-          <circle cx="46" cy="55" r={blinking ? 1 : 3.2} fill={eyeColor} />
-          <circle cx="74" cy="55" r={blinking ? 1 : 3.2} fill={eyeColor} />
+          <circle cx="53" cy="39" r={blinking ? 1 : 2.8} fill={eyeColor} />
+          <circle cx="77" cy="39" r={blinking ? 1 : 2.8} fill={eyeColor} />
         </>
       )
     }
@@ -173,12 +291,12 @@ export function LumiAvatar({
     // Default 'cute' or 'glasses'
     return (
       <>
-        <ellipse cx="46" cy="55" rx="4.8" ry={6.2 * eyeScaleY} fill={eyeColor} />
-        <ellipse cx="74" cy="55" rx="4.8" ry={6.2 * eyeScaleY} fill={eyeColor} />
+        <ellipse cx="53" cy="39" rx="4.2" ry={5.3 * eyeScaleY} fill={eyeColor} />
+        <ellipse cx="77" cy="39" rx="4.2" ry={5.3 * eyeScaleY} fill={eyeColor} />
         {!blinking && (
           <>
-            <circle cx="44.5" cy="52.5" r="1.6" fill="#ffffff" />
-            <circle cx="72.5" cy="52.5" r="1.6" fill="#ffffff" />
+            <circle cx="51.7" cy="36.8" r="1.4" fill="#ffffff" />
+            <circle cx="75.7" cy="36.8" r="1.4" fill="#ffffff" />
           </>
         )}
       </>
@@ -189,10 +307,10 @@ export function LumiAvatar({
     if (mood === 'happy' || mood === 'petted' || mood === 'playing') {
       return (
         <path
-          d="M 52 64 Q 60 72 68 64"
+          d="M 58 47 Q 65 54 72 47"
           fill="none"
           stroke={mood === 'petted' ? '#f472b6' : '#34d399'}
-          strokeWidth="2.8"
+          strokeWidth="2.5"
           strokeLinecap="round"
         />
       )
@@ -200,30 +318,33 @@ export function LumiAvatar({
     if (mood === 'eating') {
       return (
         <motion.ellipse
-          cx="60"
-          cy="66"
-          rx="4.2"
-          ry="3.5"
+          cx="65"
+          cy="49"
+          rx="3.6"
+          ry="3"
           fill="#fbbf24"
-          animate={{ ry: [1.5, 4.2, 1.5] }}
-          transition={{ duration: 0.35, repeat: Infinity }}
+          animate={{ ry: [1.3, 3.6, 1.3] }}
+          transition={{ duration: 0.32, repeat: Infinity }}
         />
       )
     }
     if (mood === 'thinking') {
-      return <circle cx="60" cy="67" r="2.6" fill="#a78bfa" />
+      return <path d="M 61 49 Q 65 47.5 69 49.5" fill="none" stroke="#a78bfa" strokeWidth="2.2" strokeLinecap="round" />
     }
     if (mood === 'alert' || mood === 'dragging') {
-      return <ellipse cx="60" cy="67" rx="3.2" ry="4" fill="#fbbf24" />
+      return <ellipse cx="65" cy="49.5" rx="2.8" ry="3.5" fill="#fbbf24" />
+    }
+    if (mood === 'listening') {
+      return <circle cx="65" cy="49" r="2.3" fill="#38bdf8" />
     }
     if (mood === 'sleepy') {
       return (
         <motion.circle
-          cx="60"
-          cy="67"
-          r="2.2"
+          cx="65"
+          cy="49.5"
+          r="2"
           fill="#94a3b8"
-          animate={{ r: [1.8, 3, 1.8] }}
+          animate={{ r: [1.6, 2.7, 1.6] }}
           transition={{ duration: 2.8, repeat: Infinity }}
         />
       )
@@ -232,21 +353,143 @@ export function LumiAvatar({
     if (face === 'kawaii' || skin === 'cat') {
       return (
         <path
-          d="M 53 66 Q 56.5 69.5 60 66 Q 63.5 69.5 67 66"
+          d="M 59 48.5 Q 62 51.5 65 48.5 Q 68 51.5 71 48.5"
           fill="none"
           stroke="#f472b6"
-          strokeWidth="2.2"
+          strokeWidth="2"
           strokeLinecap="round"
         />
       )
     }
     if (face === 'pixel') {
-      return <rect x="55" y="66" width="10" height="2.4" fill={eyeColor} opacity="0.85" />
+      return <rect x="60.5" y="48.5" width="9" height="2" fill={eyeColor} opacity="0.85" />
     }
     if (face === 'minimal') {
-      return <line x1="56" y1="67" x2="64" y2="67" stroke="#94a3b8" strokeWidth="2.2" strokeLinecap="round" />
+      return <line x1="61" y1="49" x2="69" y2="49" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
     }
-    return <path d="M 54 66 Q 60 69.5 66 66" fill="none" stroke="#94a3b8" strokeWidth="2.4" strokeLinecap="round" />
+    return <path d="M 60 48.5 Q 65 51.5 70 48.5" fill="none" stroke="#94a3b8" strokeWidth="2.1" strokeLinecap="round" />
+  }
+
+  const renderChestDisplay = () => {
+    if (mood === 'happy' || mood === 'petted') {
+      return (
+        <motion.path
+          d="M 65 92 C 65 92 58 87.5 58 83.8 C 58 81.8 59.6 80.5 61.5 80.5 C 63 80.5 64.3 81.4 65 82.6 C 65.7 81.4 67 80.5 68.5 80.5 C 70.4 80.5 72 81.8 72 83.8 C 72 87.5 65 92 65 92 Z"
+          fill={mood === 'petted' ? '#f472b6' : '#34d399'}
+          animate={{ scale: [0.92, 1.14, 0.92] }}
+          transition={{ duration: 0.7, repeat: Infinity }}
+          style={{ transformOrigin: '65px 86px', transformBox: 'view-box' }}
+        />
+      )
+    }
+
+    if (mood === 'listening') {
+      return (
+        <g fill="#38bdf8">
+          {[58, 63, 68, 72].map((bx, i) => (
+            <motion.rect
+              key={bx}
+              x={bx - 1.2}
+              y={82}
+              width="2.4"
+              height="9"
+              rx="1.2"
+              animate={{ scaleY: [0.4, 1.15, 0.4] }}
+              transition={{ duration: 0.55, delay: i * 0.1, repeat: Infinity }}
+              style={{ transformOrigin: `${bx}px 86.5px`, transformBox: 'view-box' }}
+            />
+          ))}
+        </g>
+      )
+    }
+
+    if (mood === 'thinking') {
+      return (
+        <g fill="#c4b5fd">
+          {[59, 65, 71].map((dx, i) => (
+            <motion.circle
+              key={dx}
+              cx={dx}
+              cy={86.5}
+              r="2"
+              animate={{ opacity: [0.25, 1, 0.25], y: [0, -1.5, 0] }}
+              transition={{ duration: 0.9, delay: i * 0.2, repeat: Infinity }}
+            />
+          ))}
+        </g>
+      )
+    }
+
+    if (mood === 'eating') {
+      return (
+        <g>
+          <rect x="55.5" y="82.5" width="19" height="8" rx="2" fill="none" stroke="#fbbf24" strokeWidth="1.4" />
+          <motion.rect
+            x="57.2"
+            y="84.2"
+            width="15.5"
+            height="4.6"
+            rx="1"
+            fill="#34d399"
+            animate={{ width: [4, 15.5, 15.5] }}
+            transition={{ duration: 0.9, repeat: Infinity }}
+          />
+        </g>
+      )
+    }
+
+    if (mood === 'alert') {
+      return (
+        <motion.g
+          animate={{ opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 0.45, repeat: Infinity }}
+        >
+          <rect x="63.6" y="80.5" width="2.8" height="7.5" rx="1.4" fill="#fbbf24" />
+          <circle cx="65" cy="91" r="1.6" fill="#fbbf24" />
+        </motion.g>
+      )
+    }
+
+    if (mood === 'playing') {
+      return (
+        <motion.g
+          animate={{ rotate: [0, 360] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: 'linear' }}
+          style={{ transformOrigin: '65px 86.5px', transformBox: 'view-box' }}
+        >
+          <circle cx="65" cy="86.5" r="4.8" fill="none" stroke="#22d3ee" strokeWidth="1.8" strokeDasharray="4 3" />
+          <circle cx="65" cy="86.5" r="2" fill="#f472b6" />
+        </motion.g>
+      )
+    }
+
+    if (mood === 'sleepy') {
+      return (
+        <motion.circle
+          cx="65"
+          cy="86.5"
+          r="3.2"
+          fill="#64748b"
+          animate={{ opacity: [0.2, 0.65, 0.2] }}
+          transition={{ duration: 3, repeat: Infinity }}
+        />
+      )
+    }
+
+    return (
+      <g>
+        <circle cx="65" cy="86.5" r="5" fill="none" stroke={eyeColor} strokeWidth="1.6" opacity="0.55" />
+        <motion.circle
+          cx="65"
+          cy="86.5"
+          r="2.6"
+          fill={eyeColor}
+          animate={{ scale: [0.85, 1.15, 0.85], opacity: [0.7, 1, 0.7] }}
+          transition={{ duration: 2.2, repeat: Infinity }}
+          style={{ transformOrigin: '65px 86.5px', transformBox: 'view-box' }}
+        />
+      </g>
+    )
   }
 
   return (
@@ -257,11 +500,11 @@ export function LumiAvatar({
       transition={{
         duration:
           mood === 'happy' || mood === 'playing' || mood === 'petted'
-            ? 0.85
+            ? 0.8
             : mood === 'sleepy'
-              ? 4.0
-              : 3.2,
-        repeat: mood === 'idle' || mood === 'sleepy' || mood === 'thinking' ? Infinity : 1,
+              ? 3.8
+              : 2.8,
+        repeat: Infinity,
         ease: 'easeInOut'
       }}
     >
@@ -270,7 +513,7 @@ export function LumiAvatar({
         style={{ background: bodyColors.glow }}
       />
 
-      <svg viewBox="0 0 120 120" className="relative w-full h-full drop-shadow-lg overflow-visible">
+      <svg viewBox="0 0 130 138" className="relative w-full h-full drop-shadow-lg overflow-visible">
         <defs>
           <linearGradient id={bodyGradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor={bodyColors.from} />
@@ -280,154 +523,307 @@ export function LumiAvatar({
             <stop offset="0%" stopColor={skinMeta.visorTop} />
             <stop offset="100%" stopColor={skinMeta.visorBottom} />
           </linearGradient>
+          <linearGradient id={metalGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#64748b" />
+            <stop offset="100%" stopColor="#334155" />
+          </linearGradient>
         </defs>
 
-        {/* Orelhinhas de gatinho na skin 'cat' */}
-        {skin === 'cat' && (
-          <>
-            <polygon points="24,34 30,10 46,24" fill={bodyColors.from} />
-            <polygon points="28,30 32,16 42,24" fill="#fbcfe8" opacity="0.65" />
-            <polygon points="96,34 90,10 74,24" fill={bodyColors.to} />
-            <polygon points="92,30 88,16 78,24" fill="#fbcfe8" opacity="0.65" />
-          </>
+        {/* Sombra no chão */}
+        <motion.ellipse
+          cx="65"
+          cy="132"
+          rx="24"
+          ry="4.2"
+          fill="rgba(15, 23, 42, 0.18)"
+          animate={{
+            rx: mood === 'happy' || mood === 'playing' || mood === 'dragging' ? [24, 17, 24] : 24,
+            opacity: mood === 'dragging' ? 0.08 : 0.2
+          }}
+          transition={{ duration: 0.8, repeat: Infinity }}
+        />
+
+        {/* Jatinhos nas botinhas quando voando/pulando/arrastando */}
+        {(mood === 'dragging' || mood === 'happy' || mood === 'playing') && (
+          <motion.g
+            animate={{ opacity: [0.45, 0.95, 0.45], scaleY: [0.8, 1.25, 0.8] }}
+            transition={{ duration: 0.35, repeat: Infinity }}
+            style={{ transformOrigin: '65px 124px', transformBox: 'view-box' }}
+          >
+            <polygon points="48,124 55,124 51.5,134" fill="#38bdf8" opacity="0.85" />
+            <polygon points="75,124 82,124 78.5,134" fill="#38bdf8" opacity="0.85" />
+          </motion.g>
         )}
 
-        {/* Coroa nível 2+ */}
-        {level >= 2 && (
-          <path
-            d="M 46 21 L 50 11 L 56 17 L 60 9 L 64 17 L 70 11 L 74 21 Z"
-            fill="#fbbf24"
-            stroke="#f59e0b"
-            strokeWidth="1.2"
+        {/* Rabinho articulado na skin 'cat' */}
+        {skin === 'cat' && (
+          <motion.path
+            d="M 86 101 Q 108 100 107 82"
+            fill="none"
+            stroke={bodyColors.to}
+            strokeWidth="5.5"
+            strokeLinecap="round"
+            animate={{
+              rotate: mood === 'sleepy' ? [-3, 3, -3] : [-10, 14, -10]
+            }}
+            transition={{ duration: mood === 'sleepy' ? 3 : 1.1, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '86px 101px', transformBox: 'view-box' }}
           />
         )}
 
-        {/* Antena (quando não é gatinho nem coroa) */}
-        {level < 2 && skin !== 'cat' && (
-          <>
-            <line
-              x1="60"
-              y1="22"
-              x2="60"
-              y2="10"
-              stroke={bodyColors.to}
-              strokeWidth="4"
-              strokeLinecap="round"
+        {/* Corpo articulado */}
+        <motion.g
+          animate={{ rotate: pose.torsoRotate }}
+          transition={{ duration: limbDuration, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transformOrigin: '65px 92px', transformBox: 'view-box' }}
+        >
+          {/* Perna Esquerda */}
+          <motion.g
+            animate={{ rotate: pose.leftLeg }}
+            transition={{ duration: limbDuration, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '53px 108px', transformBox: 'view-box' }}
+          >
+            <rect x="48" y="106" width="10" height="12" rx="4" fill={`url(#${metalGradId})`} />
+            <rect x="43.5" y="115" width="16" height="9" rx="4.5" fill={`url(#${bodyGradId})`} />
+            <rect x="46" y="121.5" width="11" height="2" rx="1" fill={eyeColor} opacity="0.8" />
+          </motion.g>
+
+          {/* Perna Direita */}
+          <motion.g
+            animate={{ rotate: pose.rightLeg }}
+            transition={{ duration: limbDuration, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '77px 108px', transformBox: 'view-box' }}
+          >
+            <rect x="72" y="106" width="10" height="12" rx="4" fill={`url(#${metalGradId})`} />
+            <rect x="70.5" y="115" width="16" height="9" rx="4.5" fill={`url(#${bodyGradId})`} />
+            <rect x="73" y="121.5" width="11" height="2" rx="1" fill={eyeColor} opacity="0.8" />
+          </motion.g>
+
+          {/* Braço Esquerdo (atrás da cabeça se levantado, pivot no ombro 41,77) */}
+          <motion.g
+            animate={{ rotate: pose.leftArm }}
+            transition={{ duration: limbDuration, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '41px 77px', transformBox: 'view-box' }}
+          >
+            <circle cx="41" cy="77" r="5" fill={`url(#${metalGradId})`} />
+            <rect x="35.5" y="77" width="10.5" height="20" rx="5.2" fill={`url(#${bodyGradId})`} />
+            <circle cx="40.7" cy="99" r="5.2" fill={`url(#${metalGradId})`} />
+            <circle cx="40.7" cy="99" r="2.2" fill={eyeColor} />
+          </motion.g>
+
+          {/* Braço Direito (pivot no ombro 89,77) */}
+          <motion.g
+            animate={{ rotate: pose.rightArm }}
+            transition={{ duration: limbDuration, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '89px 77px', transformBox: 'view-box' }}
+          >
+            <circle cx="89" cy="77" r="5" fill={`url(#${metalGradId})`} />
+            <rect x="84" y="77" width="10.5" height="20" rx="5.2" fill={`url(#${bodyGradId})`} />
+            <circle cx="89.3" cy="99" r="5.2" fill={`url(#${metalGradId})`} />
+            <circle cx="89.3" cy="99" r="2.2" fill={eyeColor} />
+
+            {/* Biscoito na mão direita durante mood 'eating' */}
+            {mood === 'eating' && (
+              <g transform="translate(89, 104)">
+                <circle cx="0" cy="0" r="5.5" fill="#fbbf24" stroke="#d97706" strokeWidth="1.4" />
+                <circle cx="-1.8" cy="-1.5" r="1" fill="#78350f" />
+                <circle cx="1.8" cy="1.2" r="1" fill="#78350f" />
+                <circle cx="-1" cy="2.2" r="0.8" fill="#78350f" />
+              </g>
+            )}
+          </motion.g>
+
+          {/* Pescoço articulado */}
+          <rect x="58" y="63" width="14" height="9" rx="3.5" fill={`url(#${metalGradId})`} />
+          <line x1="59.5" y1="67.5" x2="70.5" y2="67.5" stroke="rgba(255,255,255,0.22)" strokeWidth="1.4" />
+
+          {/* Tronco do robozinho */}
+          <rect x="42" y="70" width="46" height="38" rx="15" fill={`url(#${bodyGradId})`} />
+          <ellipse cx="57" cy="74.5" rx="11" ry="2.2" fill="rgba(255,255,255,0.25)" />
+          {/* Detalhe de cinto/cintura */}
+          <rect x="48" y="102.5" width="34" height="4.5" rx="2.2" fill={`url(#${metalGradId})`} opacity="0.85" />
+
+          {/* Painel do peito */}
+          <rect
+            x="51"
+            y="77"
+            width="28"
+            height="19"
+            rx="6.5"
+            fill={`url(#${visorGradId})`}
+            stroke={skin === 'cyber' ? 'rgba(34,211,238,0.55)' : 'rgba(255,255,255,0.22)'}
+            strokeWidth="1.5"
+          />
+          {renderChestDisplay()}
+        </motion.g>
+
+        {/* Cabeça articulada */}
+        <motion.g
+          animate={{ rotate: pose.headRotate, y: pose.headY }}
+          transition={{ duration: limbDuration, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transformOrigin: '65px 62px', transformBox: 'view-box' }}
+        >
+          {/* Orelhinhas de gatinho na skin 'cat' */}
+          {skin === 'cat' && (
+            <>
+              <polygon points="34,26 39,5 52,18" fill={bodyColors.from} />
+              <polygon points="37.5,23 40.5,10 49,18" fill="#fbcfe8" opacity="0.68" />
+              <polygon points="96,26 91,5 78,18" fill={bodyColors.to} />
+              <polygon points="92.5,23 89.5,10 81,18" fill="#fbcfe8" opacity="0.68" />
+            </>
+          )}
+
+          {/* Coroa nível 2+ */}
+          {level >= 2 && (
+            <path
+              d="M 52 16 L 55.5 7.5 L 61 12.5 L 65 4.5 L 69 12.5 L 74.5 7.5 L 78 16 Z"
+              fill="#fbbf24"
+              stroke="#f59e0b"
+              strokeWidth="1.2"
             />
-            <motion.circle
-              cx="60"
-              cy="8"
-              r="5"
-              fill={
-                mood === 'sleepy'
-                  ? '#94a3b8'
-                  : mood === 'alert'
-                    ? '#fbbf24'
-                    : mood === 'petted'
-                      ? '#f472b6'
-                      : eyeColor
-              }
-              animate={{
-                scale: mood === 'thinking' || mood === 'alert' ? [1, 1.35, 1] : [1, 1.08, 1]
-              }}
-              transition={{ duration: mood === 'sleepy' ? 3 : 1.2, repeat: Infinity }}
-            />
-          </>
-        )}
+          )}
 
-        {/* Fones laterais */}
-        <rect x="13" y="48" width="11" height="24" rx="5.5" fill={bodyColors.from} />
-        <rect x="96" y="48" width="11" height="24" rx="5.5" fill={bodyColors.to} />
+          {/* Antena (quando não é gatinho nem coroa) */}
+          {level < 2 && skin !== 'cat' && (
+            <>
+              <line
+                x1="65"
+                y1="16"
+                x2="65"
+                y2="6.5"
+                stroke={bodyColors.to}
+                strokeWidth="3.6"
+                strokeLinecap="round"
+              />
+              <motion.circle
+                cx="65"
+                cy="5.2"
+                r="4.2"
+                fill={
+                  mood === 'sleepy'
+                    ? '#94a3b8'
+                    : mood === 'alert'
+                      ? '#fbbf24'
+                      : mood === 'petted'
+                        ? '#f472b6'
+                        : eyeColor
+                }
+                animate={{
+                  scale: mood === 'thinking' || mood === 'alert' ? [1, 1.35, 1] : [1, 1.08, 1]
+                }}
+                transition={{ duration: mood === 'sleepy' ? 3 : 1.2, repeat: Infinity }}
+                style={{ transformOrigin: '65px 5.2px', transformBox: 'view-box' }}
+              />
+            </>
+          )}
 
-        {/* Corpo */}
-        <rect x="20" y="22" width="80" height="76" rx="30" fill={`url(#${bodyGradId})`} />
-        <ellipse cx="48" cy="30" rx="18" ry="4" fill="rgba(255,255,255,0.28)" />
+          {/* Fones laterais */}
+          <rect x="24.5" y="33" width="9" height="19" rx="4.5" fill={bodyColors.from} />
+          <rect x="96.5" y="33" width="9" height="19" rx="4.5" fill={bodyColors.to} />
 
-        {/* Visor */}
-        <rect
-          x="30"
-          y="38"
-          width="60"
-          height="40"
-          rx="18"
-          fill={`url(#${visorGradId})`}
-          stroke={skin === 'cyber' ? 'rgba(34,211,238,0.55)' : 'rgba(255,255,255,0.22)'}
-          strokeWidth="2"
-        />
+          {/* Cabeça */}
+          <rect x="31" y="15" width="68" height="50" rx="22" fill={`url(#${bodyGradId})`} />
+          <ellipse cx="55" cy="21.5" rx="15" ry="3" fill="rgba(255,255,255,0.28)" />
 
-        {/* Bochechas */}
-        <circle
-          cx="38"
-          cy="66"
-          r={mood === 'petted' ? 5 : 3.8}
-          fill="#fb7185"
-          opacity={mood === 'petted' ? 0.9 : mood === 'happy' || skin === 'sakura' ? 0.72 : 0.35}
-        />
-        <circle
-          cx="82"
-          cy="66"
-          r={mood === 'petted' ? 5 : 3.8}
-          fill="#fb7185"
-          opacity={mood === 'petted' ? 0.9 : mood === 'happy' || skin === 'sakura' ? 0.72 : 0.35}
-        />
+          {/* Visor */}
+          <rect
+            x="39"
+            y="25"
+            width="52"
+            height="32"
+            rx="13.5"
+            fill={`url(#${visorGradId})`}
+            stroke={skin === 'cyber' ? 'rgba(34,211,238,0.55)' : 'rgba(255,255,255,0.22)'}
+            strokeWidth="1.8"
+          />
 
-        {/* Bigodinhos na skin 'cat' */}
-        {skin === 'cat' && (
-          <g stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeLinecap="round">
-            <line x1="25" y1="60" x2="34" y2="62" />
-            <line x1="24" y1="66" x2="34" y2="66" />
-            <line x1="86" y1="62" x2="95" y2="60" />
-            <line x1="86" y1="66" x2="96" y2="66" />
-          </g>
-        )}
+          {/* Bochechas */}
+          <circle
+            cx="46"
+            cy="48.5"
+            r={mood === 'petted' ? 4.4 : 3.2}
+            fill="#fb7185"
+            opacity={mood === 'petted' ? 0.92 : mood === 'happy' || skin === 'sakura' ? 0.72 : 0.35}
+          />
+          <circle
+            cx="84"
+            cy="48.5"
+            r={mood === 'petted' ? 4.4 : 3.2}
+            fill="#fb7185"
+            opacity={mood === 'petted' ? 0.92 : mood === 'happy' || skin === 'sakura' ? 0.72 : 0.35}
+          />
 
-        {/* Olhos */}
-        <g transform={mood === 'sleepy' ? 'translate(0, 1)' : `translate(${look.x}, ${look.y})`}>
-          {renderEyes()}
-          {showGlasses && mood !== 'sleepy' && (
-            <g stroke="#e2e8f0" strokeWidth="2" fill="rgba(56,189,248,0.12)">
-              <rect x="37" y="47" width="18" height="14" rx="5" />
-              <rect x="65" y="47" width="18" height="14" rx="5" />
-              <line x1="55" y1="53" x2="65" y2="53" />
+          {/* Bigodinhos na skin 'cat' */}
+          {skin === 'cat' && (
+            <g stroke="rgba(255,255,255,0.45)" strokeWidth="1.3" strokeLinecap="round">
+              <line x1="34" y1="43.5" x2="42" y2="45.5" />
+              <line x1="33" y1="48.5" x2="42" y2="48.5" />
+              <line x1="96" y1="43.5" x2="88" y2="45.5" />
+              <line x1="97" y1="48.5" x2="88" y2="48.5" />
             </g>
           )}
-        </g>
 
-        {/* Boca */}
-        {renderMouth()}
+          {/* Olhos */}
+          <g transform={mood === 'sleepy' ? 'translate(0, 1)' : `translate(${look.x}, ${look.y})`}>
+            {renderEyes()}
+            {showGlasses && mood !== 'sleepy' && (
+              <g stroke="#e2e8f0" strokeWidth="1.8" fill="rgba(56,189,248,0.12)">
+                <rect x="45" y="32" width="16" height="13" rx="4.5" />
+                <rect x="69" y="32" width="16" height="13" rx="4.5" />
+                <line x1="61" y1="38" x2="69" y2="38" />
+              </g>
+            )}
+          </g>
 
-        {/* Sombra */}
-        <ellipse cx="60" cy="107" rx="22" ry="4.5" fill="rgba(15, 23, 42, 0.16)" />
+          {/* Boca */}
+          {renderMouth()}
+        </motion.g>
 
-        {/* Corações */}
+        {/* Corações no carinho */}
         {mood === 'petted' && (
           <motion.g
             initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: [0, 1, 0], y: -18 }}
-            transition={{ duration: 1.1 }}
+            animate={{ opacity: [0, 1, 0], y: -16 }}
+            transition={{ duration: 1.1, repeat: Infinity }}
           >
-            <text x="16" y="28" fontSize="14" fill="#f43f5e">
+            <text x="15" y="26" fontSize="13" fill="#f43f5e">
               ♥
             </text>
-            <text x="94" y="24" fontSize="16" fill="#ec4899">
+            <text x="103" y="22" fontSize="15" fill="#ec4899">
               ♥
             </text>
-            <text x="56" y="14" fontSize="12" fill="#fb7185">
+            <text x="61" y="11" fontSize="12" fill="#fb7185">
               ♥
             </text>
           </motion.g>
         )}
 
-        {/* Lanche */}
-        {mood === 'eating' && (
-          <motion.g
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: [0, 1, 0], y: 2 }}
-            transition={{ duration: 0.9 }}
+        {/* Pensando (?) */}
+        {mood === 'thinking' && (
+          <motion.text
+            x="102"
+            y="20"
+            fontSize="15"
+            fontWeight="bold"
+            fill="#a78bfa"
+            animate={{ opacity: [0.4, 1, 0.4], y: [22, 16, 22] }}
+            transition={{ duration: 1.4, repeat: Infinity }}
           >
-            <circle cx="88" cy="64" r="6" fill="#fbbf24" stroke="#d97706" strokeWidth="1.5" />
-            <circle cx="86" cy="62" r="1.2" fill="#78350f" />
-            <circle cx="90" cy="66" r="1.2" fill="#78350f" />
+            ?
+          </motion.text>
+        )}
+
+        {/* Alerta (!) */}
+        {mood === 'alert' && (
+          <motion.g
+            animate={{ scale: [0.9, 1.2, 0.9], y: [0, -3, 0] }}
+            transition={{ duration: 0.6, repeat: Infinity }}
+            style={{ transformOrigin: '104px 18px', transformBox: 'view-box' }}
+          >
+            <circle cx="104" cy="18" r="8" fill="#f59e0b" />
+            <text x="101.5" y="22.5" fontSize="12" fontWeight="bold" fill="#ffffff">
+              !
+            </text>
           </motion.g>
         )}
 
@@ -435,23 +831,23 @@ export function LumiAvatar({
         {mood === 'sleepy' && (
           <g>
             <motion.text
-              x="90"
-              y="28"
+              x="96"
+              y="26"
               fontSize="12"
               fontWeight="bold"
               fill="#94a3b8"
-              animate={{ opacity: [0.2, 1, 0.2], y: [30, 18, 30] }}
+              animate={{ opacity: [0.2, 1, 0.2], y: [28, 16, 28] }}
               transition={{ duration: 2.4, repeat: Infinity }}
             >
               Z
             </motion.text>
             <motion.text
-              x="100"
-              y="18"
+              x="106"
+              y="16"
               fontSize="10"
               fontWeight="bold"
               fill="#cbd5e1"
-              animate={{ opacity: [0.1, 0.9, 0.1], y: [20, 9, 20] }}
+              animate={{ opacity: [0.1, 0.9, 0.1], y: [18, 7, 18] }}
               transition={{ duration: 2.4, delay: 0.6, repeat: Infinity }}
             >
               z
@@ -459,16 +855,21 @@ export function LumiAvatar({
           </g>
         )}
 
-        {/* Estrelinhas */}
+        {/* Estrelinhas / Notas musicais */}
         {(mood === 'happy' || mood === 'playing') && (
           <motion.g
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: [0, 1, 0], scale: [0.8, 1.25, 0.9], y: [0, -12] }}
-            transition={{ duration: 0.9 }}
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={{ opacity: [0, 1, 0], scale: [0.85, 1.2, 0.9], y: [0, -10] }}
+            transition={{ duration: 0.95, repeat: Infinity }}
           >
             <circle cx="16" cy="24" r="3" fill="#fbbf24" />
-            <circle cx="104" cy="22" r="3.5" fill="#34d399" />
-            <circle cx="96" cy="10" r="2.5" fill="#38bdf8" />
+            <circle cx="112" cy="22" r="3.2" fill="#34d399" />
+            <circle cx="103" cy="10" r="2.4" fill="#38bdf8" />
+            {mood === 'playing' && (
+              <text x="14" y="42" fontSize="13" fontWeight="bold" fill="#22d3ee">
+                ♪
+              </text>
+            )}
           </motion.g>
         )}
       </svg>

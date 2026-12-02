@@ -249,6 +249,13 @@ export function MascotApp() {
 
   const handlePointerDown = (e: React.PointerEvent): void => {
     if (mode !== 'compact' || e.button !== 0) return
+    const targetEl = e.currentTarget as HTMLElement
+    try {
+      targetEl.setPointerCapture(e.pointerId)
+    } catch {
+      // Ignore if pointer capture is unavailable
+    }
+
     dragRef.current = {
       active: true,
       moved: false,
@@ -271,9 +278,17 @@ export function MascotApp() {
       }
     }
 
-    const onUp = (): void => {
+    const onUp = (ev: PointerEvent): void => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      try {
+        if (targetEl.hasPointerCapture(ev.pointerId)) {
+          targetEl.releasePointerCapture(ev.pointerId)
+        }
+      } catch {
+        // Ignore
+      }
       const wasMoved = dragRef.current.moved
       dragRef.current.active = false
       setMood('idle')
@@ -284,6 +299,7 @@ export function MascotApp() {
 
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
   }
 
   const sendPrompt = async (text: string): Promise<void> => {
@@ -480,18 +496,18 @@ export function MascotApp() {
               mood={effectiveMood}
               skin={skin}
               face={face}
-              size={96}
+              size={106}
               followCursor={!isSleeping}
               level={stats.level}
               focusActive={focusSecondsLeft !== null}
             />
             {todayTasks.length > 0 && (
-              <span className="absolute top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-md border-2 border-white">
+              <span className="absolute top-0 right-1 min-w-5 h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-md border-2 border-white">
                 {todayTasks.length}
               </span>
             )}
             {focusSecondsLeft !== null && (
-              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-bold shadow">
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-bold shadow">
                 {formatTimer(focusSecondsLeft)}
               </span>
             )}
@@ -547,7 +563,7 @@ export function MascotApp() {
             mood="alert"
             skin={skin}
             face={face}
-            size={76}
+            size={82}
             followCursor={false}
             level={stats.level}
           />
@@ -574,7 +590,7 @@ export function MascotApp() {
                 mood={effectiveMood}
                 skin={skin}
                 face={face}
-                size={42}
+                size={46}
                 followCursor={false}
                 level={stats.level}
                 focusActive={focusSecondsLeft !== null}

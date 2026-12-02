@@ -99,7 +99,7 @@ export function TodayView() {
               mood="happy"
               skin={settings?.mascotSkin}
               face={settings?.mascotFace}
-              size={64}
+              size={74}
               followCursor={false}
               level={mascotStats?.level ?? 1}
             />

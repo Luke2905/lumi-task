@@ -31,12 +31,14 @@ describe('SQLite Database & Repositories', () => {
       mascotSkin: 'cat',
       mascotFace: 'kawaii',
       mascotSleepMinutes: 5,
-      mascotSleepMode: true
+      mascotSleepMode: true,
+      launchOnStartup: true
     })
     expect(updatedSettings.mascotSkin).toBe('cat')
     expect(updatedSettings.mascotFace).toBe('kawaii')
     expect(updatedSettings.mascotSleepMinutes).toBe(5)
     expect(updatedSettings.mascotSleepMode).toBe(true)
+    expect(updatedSettings.launchOnStartup).toBe(true)
 
     db.close()
   })

@@ -15,6 +15,7 @@ export class MascotWindowController {
   private mode: MascotWindowMode = 'compact'
   private anchorX: number
   private anchorY: number
+  private saveTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
     initialPosition: { x: number; y: number } | null,
@@ -22,8 +23,26 @@ export class MascotWindowController {
     private onSavePosition: (pos: { x: number; y: number }) => void
   ) {
     const primary = screen.getPrimaryDisplay().workArea
-    this.anchorX = initialPosition?.x ?? primary.x + primary.width - MASCOT_COMPACT_SIZE.width - 24
-    this.anchorY = initialPosition?.y ?? primary.y + primary.height - MASCOT_COMPACT_SIZE.height - 24
+    let startX = initialPosition?.x ?? primary.x + primary.width - MASCOT_COMPACT_SIZE.width - 24
+    let startY = initialPosition?.y ?? primary.y + primary.height - MASCOT_COMPACT_SIZE.height - 24
+
+    if (initialPosition) {
+      const nearest = screen.getDisplayNearestPoint({
+        x: Math.round(initialPosition.x + MASCOT_COMPACT_SIZE.width / 2),
+        y: Math.round(initialPosition.y + MASCOT_COMPACT_SIZE.height / 2)
+      }).workArea
+      startX = Math.max(
+        nearest.x,
+        Math.min(initialPosition.x, nearest.x + nearest.width - MASCOT_COMPACT_SIZE.width)
+      )
+      startY = Math.max(
+        nearest.y,
+        Math.min(initialPosition.y, nearest.y + nearest.height - MASCOT_COMPACT_SIZE.height)
+      )
+    }
+
+    this.anchorX = Math.round(startX)
+    this.anchorY = Math.round(startY)
 
     this.window = new BrowserWindow({
       width: MASCOT_COMPACT_SIZE.width,
@@ -81,9 +100,12 @@ export class MascotWindowController {
           ? MASCOT_BUBBLE_SIZE
           : MASCOT_COMPACT_SIZE
 
-    const display = screen.getDisplayNearestPoint({ x: this.anchorX, y: this.anchorY }).workArea
     const mascotCenterX = this.anchorX + MASCOT_COMPACT_SIZE.width / 2
     const mascotCenterY = this.anchorY + MASCOT_COMPACT_SIZE.height / 2
+    const display = screen.getDisplayNearestPoint({
+      x: Math.round(mascotCenterX),
+      y: Math.round(mascotCenterY)
+    }).workArea
 
     const openLeft = mascotCenterX > display.x + display.width / 2
     const openUp = mascotCenterY > display.y + display.height / 2
@@ -113,22 +135,55 @@ export class MascotWindowController {
   moveBy(dx: number, dy: number): void {
     if (this.window.isDestroyed()) return
     const bounds = this.window.getBounds()
-    const display = screen.getDisplayNearestPoint({ x: bounds.x, y: bounds.y }).workArea
+    const width = this.mode === 'compact' ? MASCOT_COMPACT_SIZE.width : bounds.width
+    const height = this.mode === 'compact' ? MASCOT_COMPACT_SIZE.height : bounds.height
 
-    const nextX = Math.max(
-      display.x,
-      Math.min(bounds.x + dx, display.x + display.width - bounds.width)
+    const targetX = bounds.x + dx
+    const targetY = bounds.y + dy
+    const centerPoint = {
+      x: Math.round(targetX + width / 2),
+      y: Math.round(targetY + height / 2)
+    }
+
+    const nearest = screen.getDisplayNearestPoint(centerPoint)
+    const area = nearest.workArea
+    const dBounds = nearest.bounds
+    const displays = screen.getAllDisplays()
+
+    const overlapsY = (d: Electron.Display): boolean =>
+      d.bounds.y < targetY + height && d.bounds.y + d.bounds.height > targetY
+    const overlapsX = (d: Electron.Display): boolean =>
+      d.bounds.x < targetX + width && d.bounds.x + d.bounds.width > targetX
+
+    const hasLeftNeighbor = displays.some(
+      (d) => d.id !== nearest.id && d.bounds.x + d.bounds.width <= dBounds.x + 16 && overlapsY(d)
     )
-    const nextY = Math.max(
-      display.y,
-      Math.min(bounds.y + dy, display.y + display.height - bounds.height)
+    const hasRightNeighbor = displays.some(
+      (d) => d.id !== nearest.id && d.bounds.x >= dBounds.x + dBounds.width - 16 && overlapsY(d)
+    )
+    const hasTopNeighbor = displays.some(
+      (d) => d.id !== nearest.id && d.bounds.y + d.bounds.height <= dBounds.y + 16 && overlapsX(d)
+    )
+    const hasBottomNeighbor = displays.some(
+      (d) => d.id !== nearest.id && d.bounds.y >= dBounds.y + dBounds.height - 16 && overlapsX(d)
     )
 
-    this.window.setPosition(Math.round(nextX), Math.round(nextY))
+    const minX = hasLeftNeighbor ? -Infinity : area.x
+    const maxX = hasRightNeighbor ? Infinity : area.x + area.width - width
+    const minY = hasTopNeighbor ? -Infinity : area.y
+    const maxY = hasBottomNeighbor ? Infinity : area.y + area.height - height
+
+    const nextX = Math.round(Math.max(minX, Math.min(targetX, maxX)))
+    const nextY = Math.round(Math.max(minY, Math.min(targetY, maxY)))
+
+    this.window.setBounds({ x: nextX, y: nextY, width, height })
     if (this.mode === 'compact') {
-      this.anchorX = Math.round(nextX)
-      this.anchorY = Math.round(nextY)
-      this.onSavePosition({ x: this.anchorX, y: this.anchorY })
+      this.anchorX = nextX
+      this.anchorY = nextY
+      if (this.saveTimer) clearTimeout(this.saveTimer)
+      this.saveTimer = setTimeout(() => {
+        this.onSavePosition({ x: this.anchorX, y: this.anchorY })
+      }, 250)
     }
   }
 

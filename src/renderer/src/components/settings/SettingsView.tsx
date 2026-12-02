@@ -330,7 +330,7 @@ export function SettingsView() {
                       skin={sKey}
                       face={settings.mascotFace}
                       mood={settings.mascotSleepMode ? 'sleepy' : 'idle'}
-                      size={52}
+                      size={64}
                       followCursor={false}
                     />
                     <span className="text-[11px] font-semibold">
@@ -497,6 +497,20 @@ export function SettingsView() {
               type="checkbox"
               checked={settings.minimizeToTrayOnClose}
               onChange={(e) => updateSettings({ minimizeToTrayOnClose: e.target.checked })}
+              className="w-4 h-4 accent-indigo-600"
+            />
+          </label>
+          <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer md:col-span-2">
+            <div>
+              <div className="text-sm font-medium">Iniciar com o Windows</div>
+              <div className="text-xs text-slate-400">
+                Abre o LumiTask e o mascote automaticamente ao ligar o computador
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.launchOnStartup}
+              onChange={(e) => updateSettings({ launchOnStartup: e.target.checked })}
               className="w-4 h-4 accent-indigo-600"
             />
           </label>

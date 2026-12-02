@@ -88,6 +88,35 @@ app.whenReady().then(async () => {
     }
   }
 
+  const applyLaunchOnStartup = (enabled: boolean): void => {
+    if (process.platform !== 'win32' && process.platform !== 'darwin') return
+    try {
+      if (app.isPackaged) {
+        app.setLoginItemSettings({ openAtLogin: enabled })
+      } else {
+        app.setLoginItemSettings({
+          openAtLogin: enabled,
+          path: process.execPath,
+          args: [path.resolve(app.getAppPath())]
+        })
+      }
+    } catch {
+      // Ignore environments where login item registration is restricted
+    }
+  }
+
+  if (app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin')) {
+    try {
+      const loginSettings = app.getLoginItemSettings()
+      const currentSettings = settingsRepo.getSettings()
+      if (loginSettings.openAtLogin !== currentSettings.launchOnStartup) {
+        settingsRepo.updateSettings({ launchOnStartup: loginSettings.openAtLogin })
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
   const restartSyncSchedule = (): void => {
     if (syncTimer) {
       clearInterval(syncTimer)
@@ -109,6 +138,7 @@ app.whenReady().then(async () => {
     getMainWindow: () => mainWindow,
     getMascotController: () => mascotController,
     onMascotVisibilityChange: setMascotVisibility,
+    onLaunchOnStartupChange: applyLaunchOnStartup,
     onSyncSettingsChanged: restartSyncSchedule,
     broadcastDataChanged,
     navigateMainView

@@ -37,6 +37,7 @@ export interface AppContext {
   getMainWindow: () => BrowserWindow | null
   getMascotController: () => MascotWindowController | null
   onMascotVisibilityChange: (enabled: boolean) => void
+  onLaunchOnStartupChange: (enabled: boolean) => void
   onSyncSettingsChanged: () => void
   broadcastDataChanged: () => void
   navigateMainView: (view: AppView) => void
@@ -283,6 +284,9 @@ export function registerIpcHandlers(ctx: AppContext): void {
       }
       if (partial.syncIntervalMinutes !== undefined) {
         ctx.onSyncSettingsChanged()
+      }
+      if (partial.launchOnStartup !== undefined) {
+        ctx.onLaunchOnStartupChange(updated.launchOnStartup)
       }
       ctx.broadcastDataChanged()
       return updated
