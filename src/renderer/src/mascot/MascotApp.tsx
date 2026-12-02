@@ -1,0 +1,968 @@
+import { useEffect, useRef, useState } from 'react'
+import { format, isToday, parseISO } from 'date-fns'
+import {
+  BatteryCharging,
+  Calendar,
+  CheckCircle2,
+  Cookie,
+  ExternalLink,
+  Gamepad2,
+  Heart,
+  ListTodo,
+  Maximize2,
+  MessageSquare,
+  Moon,
+  Palette,
+  Plus,
+  Send,
+  Sparkles,
+  Sun,
+  Timer,
+  X
+} from 'lucide-react'
+import type {
+  MascotExecutedAction,
+  MascotFace,
+  MascotInteractionType,
+  MascotMood,
+  MascotReminderPayload,
+  MascotSkin,
+  WorkspaceSnapshot
+} from '@shared/types'
+import { LumiAvatar } from '../components/mascot/LumiAvatar'
+import { MASCOT_FACE_META, MASCOT_SKIN_META } from '../utils/mascotCosmetics'
+
+type PanelTab = 'today' | 'agenda' | 'chat'
+
+interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  actions?: MascotExecutedAction[]
+}
+
+const SUGGESTION_CHIPS = [
+  'O que tenho hoje?',
+  'Organizar meu dia',
+  'Criar tarefa revisar relatório amanhã prioridade alta',
+  'Agendar reunião amanhã às 15h'
+]
+
+const REACTION_LINES: Record<MascotInteractionType, string[]> = {
+  pet: [
+    'Hehe! Adorei o carinho! ♥',
+    'Bip-bop feliz! Obrigado pelo afago!',
+    'Energia emocional recarregada! ✨'
+  ],
+  feed: [
+    'Nham! Biscoito de energia delicioso! 🍪',
+    'Bateria carregada! Pronto pra mais tarefas!',
+    'Hmm, combustível de produtividade!'
+  ],
+  play: [
+    'Uhuul! Pausa rápida faz bem pro foco! 🎮',
+    'Dancinha da produtividade ativada!',
+    'Divertido! Bora voltar com tudo!'
+  ],
+  focus_complete: ['Ciclo de foco concluído! +35 XP pra nós! 🏆']
+}
+
+export function MascotApp() {
+  const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null)
+  const [mode, setMode] = useState<'compact' | 'bubble' | 'panel'>('compact')
+  const [activeTab, setActiveTab] = useState<PanelTab>('chat')
+  const [mood, setMood] = useState<MascotMood>('idle')
+  const [hovered, setHovered] = useState(false)
+  const [reminder, setReminder] = useState<MascotReminderPayload | null>(null)
+  const [reactionText, setReactionText] = useState<string | null>(null)
+  const [isAutoSleeping, setIsAutoSleeping] = useState(false)
+  const [showCosmetics, setShowCosmetics] = useState(false)
+
+  const [focusSecondsLeft, setFocusSecondsLeft] = useState<number | null>(null)
+  const [quickTaskTitle, setQuickTaskTitle] = useState('')
+  const [prompt, setPrompt] = useState('')
+  const [thinking, setThinking] = useState(false)
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      content:
+        'Oi! Sou o Lumi, seu companheiro de tarefas. Pode conversar comigo, ver sua agenda ou cuidar de mim como um Tamagotchi!'
+    }
+  ])
+
+  const dragRef = useRef<{ active: boolean; moved: boolean; lastX: number; lastY: number }>({
+    active: false,
+    moved: false,
+    lastX: 0,
+    lastY: 0
+  })
+  const chatEndRef = useRef<HTMLDivElement | null>(null)
+  const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastActivityRef = useRef<number>(Date.now())
+
+  const registerActivity = (wakeGreeting = false): void => {
+    lastActivityRef.current = Date.now()
+    if (isAutoSleeping) {
+      setIsAutoSleeping(false)
+      if (wakeGreeting) {
+        triggerTempMood('happy', 'Opa, acordei! 😊')
+      }
+    }
+  }
+
+  const refreshData = async (): Promise<void> => {
+    const data = await window.api.getWorkspace()
+    setSnapshot(data)
+  }
+
+  useEffect(() => {
+    void refreshData()
+    const unsubData = window.api.onDataChanged(() => void refreshData())
+    const unsubNav = window.api.onNavigateView((target) => {
+      if (target === 'chat' || target === 'today' || target === 'agenda') {
+        setMode('panel')
+        setActiveTab(target)
+      }
+    })
+    const unsubReminder = window.api.onMascotReminder((payload) => {
+      setReminder(payload)
+      setMood('alert')
+      setMode((curr) => {
+        if (curr === 'compact') {
+          void window.api.setMascotExpanded('bubble')
+          return 'bubble'
+        }
+        return curr
+      })
+    })
+    const unsubCelebrate = window.api.onMascotCelebrate((taskTitle) => {
+      triggerTempMood('happy', `Mandou bem em "${taskTitle}"! +25 XP 🎉`)
+    })
+
+    return () => {
+      unsubData()
+      unsubNav()
+      unsubReminder()
+      unsubCelebrate()
+    }
+  }, [])
+
+  // Focus timer countdown
+  useEffect(() => {
+    if (focusSecondsLeft === null) return
+    if (focusSecondsLeft <= 0) {
+      setFocusSecondsLeft(null)
+      void handleInteract('focus_complete')
+      return
+    }
+    const timer = setTimeout(() => setFocusSecondsLeft((s) => (s !== null ? s - 1 : null)), 1000)
+    return () => clearTimeout(timer)
+  }, [focusSecondsLeft])
+
+  // Auto-sleep when idle in compact mode
+  useEffect(() => {
+    const sleepMins = snapshot?.settings.mascotSleepMinutes ?? 3
+    if (sleepMins <= 0) {
+      setIsAutoSleeping(false)
+      return
+    }
+    const interval = setInterval(() => {
+      if (mode === 'compact' && !hovered && !thinking && focusSecondsLeft === null) {
+        if (Date.now() - lastActivityRef.current >= sleepMins * 60_000) {
+          setIsAutoSleeping(true)
+        }
+      }
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [mode, hovered, thinking, focusSecondsLeft, snapshot?.settings.mascotSleepMinutes])
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, activeTab])
+
+  const triggerTempMood = (nextMood: MascotMood, text?: string): void => {
+    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current)
+    setMood(nextMood)
+    if (text) setReactionText(text)
+    reactionTimerRef.current = setTimeout(() => {
+      setMood('idle')
+      setReactionText(null)
+    }, 2200)
+  }
+
+  const handleInteract = async (type: MascotInteractionType): Promise<void> => {
+    registerActivity()
+    if (snapshot?.settings.mascotSleepMode) {
+      await window.api.updateSettings({ mascotSleepMode: false })
+    }
+    const res = await window.api.interactMascot(type)
+    setSnapshot((prev) => (prev ? { ...prev, mascotStats: res.stats } : prev))
+    const lines = REACTION_LINES[type]
+    const line = res.leveledUp
+      ? `🎉 Subi para o Nível ${res.stats.level}! Obrigado!`
+      : lines[Math.floor(Math.random() * lines.length)]
+
+    const nextMood: MascotMood =
+      type === 'pet'
+        ? 'petted'
+        : type === 'feed'
+          ? 'eating'
+          : type === 'play'
+            ? 'playing'
+            : 'happy'
+
+    triggerTempMood(nextMood, line)
+  }
+
+  const openPanel = async (tab: PanelTab = activeTab): Promise<void> => {
+    registerActivity()
+    setReminder(null)
+    setActiveTab(tab)
+    setMode('panel')
+    await window.api.setMascotExpanded('panel')
+  }
+
+  const closeToCompact = async (): Promise<void> => {
+    registerActivity()
+    setReminder(null)
+    setHovered(false)
+    setShowCosmetics(false)
+    setMood('idle')
+    setMode('compact')
+    await window.api.setMascotExpanded('compact')
+    window.api.setMascotIgnoreMouse(true)
+  }
+
+  const toggleManualSleep = async (): Promise<void> => {
+    const next = !(snapshot?.settings.mascotSleepMode ?? false)
+    const updated = await window.api.updateSettings({ mascotSleepMode: next })
+    setSnapshot((prev) => (prev ? { ...prev, settings: updated } : prev))
+    if (next) {
+      setIsAutoSleeping(false)
+      setReactionText('Modo soneca ativado... Zzz')
+      setTimeout(() => setReactionText(null), 1600)
+    } else {
+      registerActivity(true)
+    }
+  }
+
+  const handlePointerDown = (e: React.PointerEvent): void => {
+    if (mode !== 'compact' || e.button !== 0) return
+    dragRef.current = {
+      active: true,
+      moved: false,
+      lastX: e.screenX,
+      lastY: e.screenY
+    }
+    setMood('dragging')
+
+    const onMove = (ev: PointerEvent): void => {
+      if (!dragRef.current.active) return
+      const dx = ev.screenX - dragRef.current.lastX
+      const dy = ev.screenY - dragRef.current.lastY
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+        dragRef.current.moved = true
+      }
+      dragRef.current.lastX = ev.screenX
+      dragRef.current.lastY = ev.screenY
+      if (dx !== 0 || dy !== 0) {
+        window.api.moveMascotBy(dx, dy)
+      }
+    }
+
+    const onUp = (): void => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      const wasMoved = dragRef.current.moved
+      dragRef.current.active = false
+      setMood('idle')
+      if (!wasMoved) {
+        void openPanel('chat')
+      }
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+  }
+
+  const sendPrompt = async (text: string): Promise<void> => {
+    const clean = text.trim()
+    if (!clean || thinking) return
+
+    const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', content: clean }
+    setMessages((prev) => [...prev, userMsg])
+    setPrompt('')
+    setThinking(true)
+    setMood('thinking')
+
+    try {
+      const res = await window.api.askMascot({
+        prompt: clean,
+        history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content }))
+      })
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          content: res.reply,
+          actions: res.actions
+        }
+      ])
+      if (res.mood === 'happy') {
+        triggerTempMood('happy')
+      } else {
+        setMood(res.mood)
+      }
+      await refreshData()
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          content: 'Ops, tive um probleminha para processar esse pedido. Tente novamente!'
+        }
+      ])
+      setMood('idle')
+    } finally {
+      setThinking(false)
+    }
+  }
+
+  const openTasks = (snapshot?.tasks ?? []).filter((t) => t.status !== 'done')
+  const todayStr = format(new Date(), 'yyyy-MM-dd')
+  const todayTasks = openTasks.filter((t) => !t.dueDate || t.dueDate <= todayStr)
+  const upcomingEvents = (snapshot?.events ?? [])
+    .filter((ev) => ev.endAt >= new Date().toISOString())
+    .sort((a, b) => a.startAt.localeCompare(b.startAt))
+    .slice(0, 8)
+
+  const stats = snapshot?.mascotStats ?? {
+    energy: 80,
+    happiness: 85,
+    xp: 0,
+    level: 1,
+    tasksCompletedCount: 0,
+    lastInteractionAt: ''
+  }
+
+  const skin: MascotSkin = snapshot?.settings.mascotSkin ?? 'classic'
+  const face: MascotFace = snapshot?.settings.mascotFace ?? 'cute'
+  const manualSleep = snapshot?.settings.mascotSleepMode ?? false
+  const isSleeping = manualSleep || isAutoSleeping
+
+  const effectiveMood: MascotMood =
+    mood === 'idle' && (isSleeping || stats.energy < 35) ? 'sleepy' : mood
+
+  const completeTaskFromMascot = async (taskId: string): Promise<void> => {
+    const task = snapshot?.tasks.find((t) => t.id === taskId)
+    if (!task || !snapshot) return
+    const doneCol = snapshot.columns.find(
+      (c) => c.projectId === task.projectId && c.statusMapping === 'done'
+    )
+    await window.api.updateTask({
+      id: task.id,
+      columnId: doneCol?.id ?? task.columnId,
+      status: 'done',
+      progress: 100
+    })
+    triggerTempMood('happy', '+25 XP! Tarefa concluída! 🎉')
+    await refreshData()
+  }
+
+  const handleQuickAddTask = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault()
+    if (!quickTaskTitle.trim() || !snapshot) return
+    const col = snapshot.columns.find((c) => c.statusMapping === 'todo') ?? snapshot.columns[0]
+    if (!col) return
+    await window.api.createTask({
+      projectId: col.projectId,
+      columnId: col.id,
+      title: quickTaskTitle.trim(),
+      startDate: todayStr,
+      dueDate: todayStr
+    })
+    setQuickTaskTitle('')
+    triggerTempMood('happy', 'Anotado para hoje!')
+    await refreshData()
+  }
+
+  const formatTimer = (secs: number): string => {
+    const m = Math.floor(secs / 60)
+    const s = secs % 60
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+  }
+
+  // COMPACT FLOATING MODE
+  if (mode === 'compact') {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-end pb-2 select-none bg-transparent">
+        <div
+          onMouseEnter={() => {
+            setHovered(true)
+            registerActivity(false)
+            window.api.setMascotIgnoreMouse(false)
+          }}
+          onMouseLeave={() => {
+            if (!dragRef.current.active) {
+              setHovered(false)
+              lastActivityRef.current = Date.now()
+              window.api.setMascotIgnoreMouse(true)
+            }
+          }}
+          className="flex flex-col items-center gap-1"
+        >
+          {/* Balão rápido de reação Tamagotchi */}
+          {reactionText && (
+            <div className="px-2.5 py-1 rounded-xl bg-slate-900/90 text-white text-[10px] font-medium shadow-md max-w-[156px] text-center leading-tight">
+              {reactionText}
+            </div>
+          )}
+
+          {/* Hover Quick Dock (Tamagotchi + Soneca + Atalhos) */}
+          {hovered && !reactionText && (
+            <div className="flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-slate-900/90 text-white shadow-lg border border-white/15 backdrop-blur-md">
+              <button
+                onClick={() => void handleInteract('pet')}
+                title="Fazer carinho"
+                className="p-1.5 rounded-full hover:bg-white/15 transition"
+              >
+                <Heart className="w-3.5 h-3.5 text-rose-400" />
+              </button>
+              <button
+                onClick={() => void handleInteract('feed')}
+                title="Dar biscoito de energia"
+                className="p-1.5 rounded-full hover:bg-white/15 transition"
+              >
+                <Cookie className="w-3.5 h-3.5 text-amber-400" />
+              </button>
+              <button
+                onClick={() => void toggleManualSleep()}
+                title={manualSleep ? 'Acordar Lumi' : 'Modo Soneca'}
+                className="p-1.5 rounded-full hover:bg-white/15 transition"
+              >
+                {manualSleep ? (
+                  <Sun className="w-3.5 h-3.5 text-amber-300" />
+                ) : (
+                  <Moon className="w-3.5 h-3.5 text-slate-300" />
+                )}
+              </button>
+              <button
+                onClick={() => void openPanel('today')}
+                title="Tarefas de Hoje"
+                className="p-1.5 rounded-full hover:bg-white/15 transition"
+              >
+                <ListTodo className="w-3.5 h-3.5 text-emerald-400" />
+              </button>
+              <button
+                onClick={() => void openPanel('chat')}
+                title="Pedir ao Lumi"
+                className="p-1.5 rounded-full hover:bg-white/15 transition"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-indigo-300" />
+              </button>
+            </div>
+          )}
+
+          {/* Avatar + Badge */}
+          <div
+            onPointerDown={handlePointerDown}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              void handleInteract('pet')
+            }}
+            className="relative cursor-pointer"
+            title="Clique: abrir painel • Clique direito: carinho • Arraste: mover"
+          >
+            <LumiAvatar
+              mood={effectiveMood}
+              skin={skin}
+              face={face}
+              size={96}
+              followCursor={!isSleeping}
+              level={stats.level}
+              focusActive={focusSecondsLeft !== null}
+            />
+            {todayTasks.length > 0 && (
+              <span className="absolute top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-md border-2 border-white">
+                {todayTasks.length}
+              </span>
+            )}
+            {focusSecondsLeft !== null && (
+              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-bold shadow">
+                {formatTimer(focusSecondsLeft)}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // PROACTIVE REMINDER BUBBLE MODE
+  if (mode === 'bubble' && reminder) {
+    return (
+      <div
+        onMouseEnter={() => window.api.setMascotIgnoreMouse(false)}
+        onMouseLeave={() => window.api.setMascotIgnoreMouse(true)}
+        className="w-full h-full flex flex-col items-end justify-end p-2 bg-transparent"
+      >
+        <div className="w-full rounded-2xl bg-slate-900/95 text-white border border-amber-400/40 shadow-2xl p-3.5 space-y-2 backdrop-blur-md">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+                Lembrete do {snapshot?.settings.mascotName ?? 'Lumi'}
+              </div>
+              <div className="text-sm font-bold leading-snug mt-0.5">{reminder.title}</div>
+              <div className="text-xs text-slate-300">{reminder.subtitle}</div>
+            </div>
+            <button
+              onClick={() => void closeToCompact()}
+              className="p-1 rounded-lg text-slate-400 hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              onClick={() => void openPanel('agenda')}
+              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs"
+            >
+              Ver Agenda
+            </button>
+            {reminder.meetingUrl && (
+              <button
+                onClick={() => void window.api.openExternalUrl(reminder.meetingUrl!)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-600 text-xs font-semibold"
+              >
+                <ExternalLink className="w-3 h-3" /> Entrar
+              </button>
+            )}
+          </div>
+        </div>
+        <div onClick={() => void openPanel('chat')} className="cursor-pointer mt-1">
+          <LumiAvatar
+            mood="alert"
+            skin={skin}
+            face={face}
+            size={76}
+            followCursor={false}
+            level={stats.level}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  // EXPANDED INTERACTIVE PANEL MODE (COM TAMAGOTCHI CARE BAR)
+  const xpRequired = stats.level * 100
+
+  return (
+    <div className="w-full h-full p-2 bg-transparent">
+      <div className="w-full h-full rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
+        {/* Header */}
+        <div className="px-4 py-3 bg-gradient-to-r from-indigo-600 to-sky-500 text-white flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => void handleInteract('pet')}
+              title="Clique no Lumi para fazer carinho!"
+              className="bg-white/15 hover:bg-white/25 rounded-xl p-0.5 transition cursor-pointer"
+            >
+              <LumiAvatar
+                mood={effectiveMood}
+                skin={skin}
+                face={face}
+                size={42}
+                followCursor={false}
+                level={stats.level}
+                focusActive={focusSecondsLeft !== null}
+              />
+            </button>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-sm leading-tight">
+                  {snapshot?.settings.mascotName ?? 'Lumi'}
+                </span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400/25 text-amber-100 border border-amber-300/30">
+                  Nv.{stats.level}
+                </span>
+              </div>
+              <div className="text-[11px] text-indigo-100 truncate max-w-[175px]">
+                {reactionText ??
+                  (thinking
+                    ? 'Pensando...'
+                    : manualSleep
+                      ? 'Modo soneca ativo (Zzz)'
+                      : 'Pronto para ajudar!')}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setShowCosmetics((v) => !v)}
+              title="Skins e Carinhas"
+              className={`p-1.5 rounded-xl transition ${
+                showCosmetics ? 'bg-white text-indigo-600' : 'bg-white/15 hover:bg-white/25'
+              }`}
+            >
+              <Palette className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => void toggleManualSleep()}
+              title={manualSleep ? 'Acordar Lumi' : 'Modo Soneca'}
+              className={`p-1.5 rounded-xl transition ${
+                manualSleep ? 'bg-amber-400 text-slate-900' : 'bg-white/15 hover:bg-white/25'
+              }`}
+            >
+              <Moon className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => void window.api.openMainWindow('today')}
+              title="Abrir janela principal"
+              className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => void closeToCompact()}
+              title="Recolher mascote"
+              className="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Seletor rápido de Skins & Carinhas */}
+        {showCosmetics && (
+          <div className="px-3 py-2.5 bg-indigo-50/90 dark:bg-slate-800/95 border-b border-slate-200 dark:border-slate-700 space-y-2">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                Skin do Lumi
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {(Object.keys(MASCOT_SKIN_META) as MascotSkin[]).map((sKey) => {
+                  const s = MASCOT_SKIN_META[sKey]
+                  const active = skin === sKey
+                  return (
+                    <button
+                      key={sKey}
+                      onClick={async () => {
+                        const updated = await window.api.updateSettings({ mascotSkin: sKey })
+                        setSnapshot((prev) => (prev ? { ...prev, settings: updated } : prev))
+                      }}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${
+                        active
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ background: `linear-gradient(135deg, ${s.from}, ${s.to})` }}
+                      />
+                      {s.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                Carinha
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {(Object.keys(MASCOT_FACE_META) as MascotFace[]).map((fKey) => (
+                  <button
+                    key={fKey}
+                    onClick={async () => {
+                      const updated = await window.api.updateSettings({ mascotFace: fKey })
+                      setSnapshot((prev) => (prev ? { ...prev, settings: updated } : prev))
+                    }}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${
+                      face === fKey
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {MASCOT_FACE_META[fKey].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tamagotchi Status & Care Strip */}
+        <div className="px-3 py-2 bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="grid grid-cols-3 gap-2 text-[10px]">
+            <div>
+              <div className="flex justify-between text-slate-500 mb-0.5">
+                <span className="flex items-center gap-0.5">
+                  <BatteryCharging className="w-3 h-3 text-amber-500" /> Energia
+                </span>
+                <span className="font-semibold">{stats.energy}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-amber-500 transition-all"
+                  style={{ width: `${stats.energy}%` }}
+                />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-slate-500 mb-0.5">
+                <span className="flex items-center gap-0.5">
+                  <Heart className="w-3 h-3 text-rose-500" /> Humor
+                </span>
+                <span className="font-semibold">{stats.happiness}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-rose-500 transition-all"
+                  style={{ width: `${stats.happiness}%` }}
+                />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between text-slate-500 mb-0.5">
+                <span>XP</span>
+                <span className="font-semibold">
+                  {stats.xp}/{xpRequired}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-indigo-500 transition-all"
+                  style={{ width: `${Math.min(100, (stats.xp / xpRequired) * 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1.5">
+            <button
+              onClick={() => void handleInteract('pet')}
+              className="flex items-center justify-center gap-1 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[11px] font-medium transition"
+            >
+              <Heart className="w-3 h-3" /> Carinho
+            </button>
+            <button
+              onClick={() => void handleInteract('feed')}
+              className="flex items-center justify-center gap-1 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[11px] font-medium transition"
+            >
+              <Cookie className="w-3 h-3" /> Lanche
+            </button>
+            <button
+              onClick={() => void handleInteract('play')}
+              className="flex items-center justify-center gap-1 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 text-[11px] font-medium transition"
+            >
+              <Gamepad2 className="w-3 h-3" /> Brincar
+            </button>
+            <button
+              onClick={() =>
+                setFocusSecondsLeft((curr) => (curr === null ? 25 * 60 : null))
+              }
+              className={`flex items-center justify-center gap-1 py-1 rounded-lg text-[11px] font-medium transition ${
+                focusSecondsLeft !== null
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400'
+              }`}
+            >
+              <Timer className="w-3 h-3" />
+              {focusSecondsLeft !== null ? formatTimer(focusSecondsLeft) : 'Foco 25m'}
+            </button>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="grid grid-cols-3 gap-1 p-1.5 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800">
+          {[
+            { id: 'chat' as const, label: 'Pedir', icon: Sparkles },
+            { id: 'today' as const, label: `Hoje (${todayTasks.length})`, icon: ListTodo },
+            { id: 'agenda' as const, label: `Agenda (${upcomingEvents.length})`, icon: Calendar }
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id)}
+              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+                activeTab === t.id
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              <t.icon className="w-3.5 h-3.5" />
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab: Hoje */}
+        {activeTab === 'today' && (
+          <div className="flex-1 flex flex-col overflow-hidden p-3 gap-3">
+            <form onSubmit={handleQuickAddTask} className="flex gap-1.5">
+              <input
+                value={quickTaskTitle}
+                onChange={(e) => setQuickTaskTitle(e.target.value)}
+                placeholder="Nova tarefa rápida..."
+                className="flex-1 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/30"
+              />
+              <button
+                type="submit"
+                className="px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </form>
+
+            <div className="flex-1 overflow-y-auto space-y-1.5">
+              {todayTasks.length === 0 ? (
+                <div className="text-center py-8 text-xs text-slate-400">
+                  Nenhuma pendência para hoje! 🎉
+                </div>
+              ) : (
+                todayTasks.map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60"
+                  >
+                    <button
+                      onClick={() => void completeTaskFromMascot(t.id)}
+                      className="flex items-center gap-2.5 text-left min-w-0 flex-1 group"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-slate-300 group-hover:text-emerald-500 shrink-0 transition" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium truncate">{t.title}</div>
+                        {t.dueDate && (
+                          <div className="text-[10px] text-slate-400">{t.dueDate}</div>
+                        )}
+                      </div>
+                    </button>
+                    <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                      {t.priority}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Tab: Agenda */}
+        {activeTab === 'agenda' && (
+          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+            {upcomingEvents.length === 0 ? (
+              <div className="text-center py-8 text-xs text-slate-400">
+                Sua agenda está livre nos próximos dias.
+              </div>
+            ) : (
+              upcomingEvents.map((ev) => {
+                const start = parseISO(ev.startAt)
+                return (
+                  <div
+                    key={ev.id}
+                    style={{ borderLeftColor: ev.color }}
+                    className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 border-l-4 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold truncate">{ev.title}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {isToday(start) ? 'Hoje' : format(start, 'dd/MM')} às{' '}
+                        {format(start, 'HH:mm')}
+                        {ev.location ? ` • ${ev.location}` : ''}
+                      </div>
+                    </div>
+                    {ev.meetingUrl && (
+                      <button
+                        onClick={() => void window.api.openExternalUrl(ev.meetingUrl!)}
+                        className="p-1.5 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25 shrink-0"
+                        title="Abrir link da reunião"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )
+              })
+            )}
+          </div>
+        )}
+
+        {/* Tab: Chat / Pedir */}
+        {activeTab === 'chat' && (
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+              {messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
+                >
+                  <div
+                    className={`max-w-[88%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-line ${
+                      m.role === 'user'
+                        ? 'bg-indigo-600 text-white rounded-br-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-xs'
+                    }`}
+                  >
+                    {m.content}
+                  </div>
+                  {m.actions && m.actions.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {m.actions.map((act, i) => (
+                        <span
+                          key={i}
+                          className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-medium"
+                        >
+                          ✓ {act.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+              <div ref={chatEndRef} />
+            </div>
+
+            {/* Chips */}
+            <div className="px-3 pb-2 flex gap-1.5 overflow-x-auto">
+              {SUGGESTION_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  onClick={() => void sendPrompt(chip)}
+                  className="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 transition"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+
+            {/* Input */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                void sendPrompt(prompt)
+              }}
+              className="p-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 bg-slate-50/70 dark:bg-slate-900"
+            >
+              <input
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="Peça ao Lumi (criar, agendar, resumir)..."
+                className="flex-1 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/30"
+              />
+              <button
+                type="submit"
+                disabled={thinking || !prompt.trim()}
+                className="p-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 transition"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
