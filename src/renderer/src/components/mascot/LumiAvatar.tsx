@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { MascotFace, MascotMood, MascotPose, MascotSkin } from '@shared/types'
 import { MASCOT_SKIN_META } from '../../utils/mascotCosmetics'
+import { LumiChassis } from './LumiChassis'
 
 export type ResolvedPose =
   | 'stand'
@@ -18,7 +19,7 @@ export type ResolvedPose =
   | 'dragging'
   | 'sleep'
 
-interface LumiAvatarProps {
+export interface LumiAvatarProps {
   mood?: MascotMood
   pose?: MascotPose
   skin?: MascotSkin
@@ -28,6 +29,7 @@ interface LumiAvatarProps {
   level?: number
   focusActive?: boolean
   disableAutoIdle?: boolean
+  dimensional?: boolean
 }
 
 /* ------------------------------------------------------------------ */
@@ -321,7 +323,7 @@ const POSES: Record<ResolvedPose, PoseDef> = {
   }
 }
 
-const AUTO_IDLE_SEQUENCE: Exclude<MascotPose, 'auto'>[] = [
+export const AUTO_IDLE_SEQUENCE: Exclude<MascotPose, 'auto'>[] = [
   'stand',
   'wave',
   'stand',
@@ -334,7 +336,7 @@ const AUTO_IDLE_SEQUENCE: Exclude<MascotPose, 'auto'>[] = [
   'dance'
 ]
 
-function resolveEffectivePose(
+export function resolveEffectivePose(
   mood: MascotMood,
   requestedPose: MascotPose,
   focusActive: boolean,
@@ -360,7 +362,21 @@ const zero = (): Num =>
 
 const f2 = (n: number): number => Math.round(n * 100) / 100
 
-export function LumiAvatar({
+const LumiModelAvatar = lazy(() => import('./LumiModelAvatar'))
+
+export function LumiAvatar(props: LumiAvatarProps) {
+  const [unavailable, setUnavailable] = useState(false)
+  if (props.dimensional && !unavailable) {
+    return (
+      <Suspense fallback={<LumiVectorAvatar {...props} />}>
+        <LumiModelAvatar {...props} onUnavailable={() => setUnavailable(true)} />
+      </Suspense>
+    )
+  }
+  return <LumiVectorAvatar {...props} />
+}
+
+function LumiVectorAvatar({
   mood = 'idle',
   pose = 'auto',
   skin = 'classic',
@@ -369,15 +385,18 @@ export function LumiAvatar({
   followCursor = true,
   level = 1,
   focusActive = false,
-  disableAutoIdle = false
+  disableAutoIdle = false,
+  dimensional = false
 }: LumiAvatarProps) {
   const uid = useId().replace(/:/g, '')
   const shellGradId = `lumi-shell-${uid}`
   const torsoGradId = `lumi-torso-${uid}`
+  const sideGradId = `lumi-side-${uid}`
+  const fabricGradId = `lumi-fabric-${uid}`
+  const weaveId = `lumi-weave-${uid}`
   const trimGradId = `lumi-trim-${uid}`
   const jointGradId = `lumi-joint-${uid}`
   const visorGradId = `lumi-visor-${uid}`
-  const glassSheenId = `lumi-sheen-${uid}`
   const opticGlowId = `lumi-glow-${uid}`
   const shadowGradId = `lumi-shadow-${uid}`
   const auraGradId = `lumi-aura-${uid}`
@@ -396,6 +415,11 @@ export function LumiAvatar({
 
   /* ---------- refs for imperative rig ---------- */
   const el = useRef<Record<string, SVGElement | null>>({})
+  const avatarRef = useRef<HTMLDivElement>(null)
+  const depthRef = useRef<HTMLDivElement>(null)
+  const dimensionalRef = useRef(dimensional)
+  const reducedMotionRef = useRef(false)
+  dimensionalRef.current = dimensional
   const reg = (k: string) => (node: SVGElement | null) => {
     el.current[k] = node
   }
@@ -407,6 +431,14 @@ export function LumiAvatar({
   poseRef.current = activePose
 
   const mouseRef = useRef<{ x: number; y: number; t: number }>({ x: 0, y: 0, t: -99 })
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = (): void => { reducedMotionRef.current = preference.matches }
+    sync()
+    preference.addEventListener('change', sync)
+    return () => preference.removeEventListener('change', sync)
+  }, [])
 
   /* ---------- blink ---------- */
   useEffect(() => {
@@ -445,10 +477,12 @@ export function LumiAvatar({
   useEffect(() => {
     if (!followCursor) return
     const onMove = (e: MouseEvent): void => {
-      const cx = window.innerWidth / 2
-      const cy = window.innerHeight / 2
-      const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 200))
-      const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 200))
+      const bounds = avatarRef.current?.getBoundingClientRect()
+      if (!bounds) return
+      const cx = bounds.left + bounds.width / 2
+      const cy = bounds.top + bounds.height / 2
+      const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 180))
+      const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 180))
       mouseRef.current = { x: dx * 3.4, y: dy * 2.3, t: performance.now() }
     }
     window.addEventListener('mousemove', onMove)
@@ -515,7 +549,8 @@ export function LumiAvatar({
     const breath = 1 + s.breathAmp * Math.sin(2 * PI * s.breathHz * T)
     set('chest', `translate(80 129) scale(${f2(1 + (1 - breath) * -0.35)} ${f2(breath)}) translate(-80 -129)`)
     set('head', `translate(0 ${f2(val.headY)}) rotate(${f2(head)} 80 80)`)
-    set('antenna', `rotate(${f2(antenna)} 80 25)`)
+    set('antenna', `rotate(${f2(antenna)} 128 52)`)
+    set('antennaLeft', `rotate(${f2(-antenna)} 32 52)`)
     set('lSh', `rotate(${f2(val.lSh)} 50 96)`)
     set('lEl', `rotate(${f2(val.lEl)} 50 113)`)
     set('rSh', `rotate(${f2(val.rSh)} 110 96)`)
@@ -527,6 +562,15 @@ export function LumiAvatar({
     set('scarf', `rotate(${f2(s.scarf)} 90 90)`)
     set('tail', `rotate(${f2(-18 + Math.sin(T * 2.1) * 14 + val.torso * -1.5)} 104 128)`)
     set('eyes', `translate(${f2(s.eye.x)} ${f2(s.eye.y)})`)
+
+    // A solid three-quarter drawing plus restrained perspective gives desktop depth.
+    if (depthRef.current) {
+      const depth = dimensionalRef.current && !reducedMotionRef.current
+      const bob = depth && poseKey === 'stand' ? Math.sin(T * 1.8) * 1.1 : 0
+      depthRef.current.style.transform = depth
+        ? `translateY(${f2(bob)}px) rotateX(${f2(-s.eye.y * 1.4)}deg) rotateY(${f2(s.eye.x * 1.5)}deg)`
+        : 'none'
+    }
 
     const shadow = g.shadow
     if (shadow) {
@@ -681,8 +725,6 @@ export function LumiAvatar({
     activePose === 'stretch'
   const isFocused = activePose === 'focus' || focusActive
   const showGlasses = (face === 'glasses' || isFocused) && !isSleep
-  const showThrusters =
-    activePose === 'celebrate' || activePose === 'dragging' || activePose === 'dance'
 
   const eyeColor = isSleep
     ? '#64748b'
@@ -702,156 +744,49 @@ export function LumiAvatar({
         ? '#f472b6'
         : palette.accent
 
-  const eyeScaleY = blinking ? 0.1 : 1
 
   const renderEyebrows = () => {
     if (isSleep || face === 'minimal') return null
-    if (activePose === 'think') {
-      return (
-        <g stroke={eyeColor} strokeWidth="2.1" strokeLinecap="round" opacity="0.85" fill="none">
-          <path d="M 58 46 Q 64 43 70 46" />
-          <path d="M 90 48.5 Q 96 47 102 44.5" />
-        </g>
-      )
-    }
-    if (activePose === 'focus' || activePose === 'salute') {
-      return (
-        <g stroke={eyeColor} strokeWidth="2.2" strokeLinecap="round" opacity="0.85" fill="none">
-          <path d="M 58 46.5 L 70 48.5" />
-          <path d="M 102 46.5 L 90 48.5" />
-        </g>
-      )
-    }
-    if (activePose === 'alert') {
-      return (
-        <g stroke={eyeColor} strokeWidth="2.2" strokeLinecap="round" opacity="0.9" fill="none">
-          <path d="M 58 45 Q 64 41.5 70 44" />
-          <path d="M 90 44 Q 96 41.5 102 45" />
-        </g>
-      )
-    }
-    if (activePose === 'wave' || activePose === 'sit') {
-      return (
-        <g stroke={eyeColor} strokeWidth="1.8" strokeLinecap="round" opacity="0.65" fill="none">
-          <path d="M 59 46 Q 64 44 69 46" />
-          <path d="M 91 46 Q 96 44 101 46" />
-        </g>
-      )
-    }
+    if (activePose === 'think') return <path d="M58 44Q65 40 70 44M90 45L102 42" fill="none" stroke={eyeColor} strokeWidth="1.6" strokeLinecap="round" opacity=".7" />
+    if (activePose === 'alert') return <path d="M58 44Q64 38 70 44M90 44Q96 38 102 44" fill="none" stroke={eyeColor} strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
     return null
   }
 
   const renderEyes = () => {
-    if (isSleep) {
-      return (
-        <g stroke={eyeColor} strokeWidth="2.6" strokeLinecap="round" fill="none">
-          <path d="M 58 56 Q 64 61 70 56" />
-          <path d="M 90 56 Q 96 61 102 56" />
-        </g>
-      )
+    if (isSleep || blinking) {
+      return <path d="M58 57Q64 62 70 57M90 57Q96 62 102 57" fill="none" stroke={eyeColor} strokeWidth="2.4" strokeLinecap="round" />
     }
-    if (activePose === 'focus') {
-      return (
-        <g stroke={eyeColor} strokeWidth="2.6" strokeLinecap="round" fill="none">
-          <path d="M 58.5 56 Q 64 52.5 69.5 56" />
-          <path d="M 90.5 56 Q 96 52.5 101.5 56" />
-        </g>
-      )
+    if (isJoyful || activePose === 'focus') {
+      return <path d="M58 58Q64 48 70 58M90 58Q96 48 102 58" fill="none" stroke={eyeColor} strokeWidth={isJoyful ? 3.4 : 2.3} strokeLinecap="round" filter={'url(#' + opticGlowId + ')'} />
     }
-    if (isJoyful) {
-      return (
-        <g
-          stroke={eyeColor}
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          fill="none"
-          filter={`url(#${opticGlowId})`}
-        >
-          <path d="M 58.5 57.5 Q 64 50 69.5 57.5" />
-          <path d="M 90.5 57.5 Q 96 50 101.5 57.5" />
-        </g>
-      )
-    }
-    if (activePose === 'dragging' || activePose === 'alert') {
-      return (
-        <g filter={`url(#${opticGlowId})`}>
-          <circle cx="64" cy="56" r="5.6" fill="none" stroke={eyeColor} strokeWidth="2.3" />
-          <circle cx="96" cy="56" r="5.6" fill="none" stroke={eyeColor} strokeWidth="2.3" />
-          <circle cx="64" cy="56" r="2.1" fill={eyeColor} />
-          <circle cx="96" cy="56" r="2.1" fill={eyeColor} />
-          <circle cx="62.8" cy="54.2" r="1.1" fill="#ffffff" />
-          <circle cx="94.8" cy="54.2" r="1.1" fill="#ffffff" />
-        </g>
-      )
-    }
-    if (face === 'pixel') {
-      return (
-        <g filter={`url(#${opticGlowId})`}>
-          <rect
-            x="59.5"
-            y={blinking ? 55.5 : 50.5}
-            width="8.5"
-            height={blinking ? 2.2 : 10.5}
-            rx="1"
-            fill={eyeColor}
-          />
-          <rect
-            x="92"
-            y={blinking ? 55.5 : 50.5}
-            width="8.5"
-            height={blinking ? 2.2 : 10.5}
-            rx="1"
-            fill={eyeColor}
-          />
-          {!blinking && (
-            <>
-              <rect x="61" y="52" width="2.8" height="2.8" fill="#ffffff" />
-              <rect x="93.5" y="52" width="2.8" height="2.8" fill="#ffffff" />
-            </>
-          )}
-        </g>
-      )
-    }
-    if (face === 'kawaii') {
-      return (
-        <g filter={`url(#${opticGlowId})`}>
-          <ellipse cx="64" cy="56" rx="6.2" ry={7.2 * eyeScaleY} fill={eyeColor} />
-          <ellipse cx="96" cy="56" rx="6.2" ry={7.2 * eyeScaleY} fill={eyeColor} />
-          {!blinking && (
-            <>
-              <ellipse cx="64" cy="57.2" rx="3.4" ry="4" fill={palette.visorTop} opacity="0.28" />
-              <ellipse cx="96" cy="57.2" rx="3.4" ry="4" fill={palette.visorTop} opacity="0.28" />
-              <circle cx="61.8" cy="53" r="2.3" fill="#ffffff" />
-              <circle cx="66.5" cy="58.6" r="1.2" fill="#ffffff" />
-              <circle cx="93.8" cy="53" r="2.3" fill="#ffffff" />
-              <circle cx="98.5" cy="58.6" r="1.2" fill="#ffffff" />
-            </>
-          )}
-        </g>
-      )
-    }
-    if (face === 'minimal') {
-      return (
-        <g filter={`url(#${opticGlowId})`}>
-          <ellipse cx="64" cy="56" rx="3.2" ry={3.4 * eyeScaleY} fill={eyeColor} />
-          <ellipse cx="96" cy="56" rx="3.2" ry={3.4 * eyeScaleY} fill={eyeColor} />
-        </g>
-      )
-    }
+    const surprised = activePose === 'alert' || activePose === 'dragging'
     return (
-      <g filter={`url(#${opticGlowId})`}>
-        <ellipse cx="64" cy="56" rx="5.1" ry={6.3 * eyeScaleY} fill={eyeColor} />
-        <ellipse cx="96" cy="56" rx="5.1" ry={6.3 * eyeScaleY} fill={eyeColor} />
-        {!blinking && (
-          <>
-            <ellipse cx="64" cy="57.2" rx="2.7" ry="3.4" fill={palette.visorTop} opacity="0.24" />
-            <ellipse cx="96" cy="57.2" rx="2.7" ry="3.4" fill={palette.visorTop} opacity="0.24" />
-            <circle cx="62.2" cy="53.4" r="1.8" fill="#ffffff" />
-            <circle cx="66" cy="58.2" r="0.95" fill="#ffffff" opacity="0.8" />
-            <circle cx="94.2" cy="53.4" r="1.8" fill="#ffffff" />
-            <circle cx="98" cy="58.2" r="0.95" fill="#ffffff" opacity="0.8" />
-          </>
-        )}
+      <g filter={'url(#' + opticGlowId + ')'}>
+        {[64, 96].map((cx) => (
+          <g key={cx}>
+            {face === 'pixel' ? (
+              <>
+                <rect x={cx - 5} y="49" width="10" height="14" rx="1" fill={eyeColor} />
+                {[51,53,55,57,59,61].map(y=><path key={y} d={'M'+(cx-5)+' '+y+'h10'} stroke={palette.visorTop} strokeWidth=".7" opacity=".45" />)}
+              </>
+            ) : face === 'minimal' ? (
+              <ellipse cx={cx} cy="56" rx="3" ry="4" fill={eyeColor} />
+            ) : face === 'kawaii' ? (
+              <>
+                <ellipse cx={cx} cy="56" rx="6" ry="8" fill={eyeColor} />
+                <ellipse cx={cx+.8} cy="57.3" rx="2.8" ry="4" fill={palette.visorTop} opacity=".4" />
+                <circle cx={cx-1.8} cy="53" r="2.1" fill={palette.eyeGlow} />
+                <circle cx={cx+2.4} cy="59" r="1.1" fill={palette.eyeGlow} />
+              </>
+            ) : (
+              <>
+                <rect x={cx - (surprised ? 5.8 : 4.5)} y={surprised ? 47 : 48.5} width={surprised ? 11.6 : 9} height={surprised ? 17 : 15} rx={surprised ? 5.8 : 4.2} fill={eyeColor} />
+                <rect x={cx - 2.7} y="50" width="5.4" height="10" rx="2.7" fill={palette.eyeGlow} opacity=".55" />
+                {[51.5,54,56.5,59,61.5].map(y=><path key={y} d={'M'+(cx-4)+' '+y+'h8'} stroke={palette.visorTop} strokeWidth=".5" opacity=".2" />)}
+              </>
+            )}
+          </g>
+        ))}
       </g>
     )
   }
@@ -970,9 +905,9 @@ export function LumiAvatar({
   const renderChestDisplay = () => {
     if (activePose === 'petted' || activePose === 'celebrate') {
       return (
-        <g style={{ transformOrigin: '80px 110px' }}>
+        <g transform="translate(80 110)">
           <path
-            d="M 80 116 C 80 116 73 111.3 73 107.6 C 73 105.6 74.6 104.2 76.5 104.2 C 78 104.2 79.3 105.1 80 106.3 C 80.7 105.1 82 104.2 83.5 104.2 C 85.4 104.2 87 105.6 87 107.6 C 87 111.3 80 116 80 116 Z"
+            d="M0 6C0 6-7 1.3-7-2.4C-7-4.4-5.4-5.8-3.5-5.8C-2-5.8-.7-4.9 0-3.7C.7-4.9 2-5.8 3.5-5.8C5.4-5.8 7-4.4 7-2.4C7 1.3 0 6 0 6Z"
             fill={activePose === 'petted' ? '#f472b6' : '#34d399'}
           >
             <animateTransform
@@ -1110,7 +1045,9 @@ export function LumiAvatar({
 
   return (
     <div
-      style={{ width: size, height: size }}
+      ref={avatarRef}
+      data-lumi-dimensional={dimensional || undefined}
+      style={{ width: size, height: size, perspective: dimensional ? 600 : undefined }}
       className="relative flex items-center justify-center select-none"
       onMouseEnter={() => {
         const s = sim.current
@@ -1125,13 +1062,31 @@ export function LumiAvatar({
         s.v.antenna += 200
       }}
     >
-      <svg viewBox="0 -8 160 186" className="relative w-full h-full overflow-visible">
+      <div
+        ref={depthRef}
+        style={{ width: '100%', height: '100%', transformStyle: 'preserve-3d', willChange: dimensional ? 'transform' : undefined }}
+      >
+      <svg role="img" aria-label="Lumi, robô companheiro" viewBox="0 -8 160 186" className="relative w-full h-full overflow-visible">
         <defs>
           <linearGradient id={shellGradId} x1="15%" y1="5%" x2="85%" y2="95%">
             <stop offset="0%" stopColor={palette.shellLight} />
             <stop offset="52%" stopColor={palette.shellMid} />
             <stop offset="100%" stopColor={palette.shellDark} />
           </linearGradient>
+          <linearGradient id={sideGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={palette.shellMid} />
+            <stop offset="48%" stopColor={palette.shellDark} />
+            <stop offset="100%" stopColor={palette.jointLight} />
+          </linearGradient>
+          <linearGradient id={fabricGradId} x1="0%" y1="15%" x2="100%" y2="90%">
+            <stop offset="0%" stopColor={palette.jointLight} />
+            <stop offset="38%" stopColor={palette.jointDark} />
+            <stop offset="100%" stopColor={palette.trimDark} />
+          </linearGradient>
+          <pattern id={weaveId} width="2.5" height="2.5" patternUnits="userSpaceOnUse">
+            <path d="M0 .5H2.5M.5 0V2.5" stroke={palette.shellLight} strokeWidth=".3" opacity=".09" />
+            <path d="M0 2H2.5" stroke={palette.trimDark} strokeWidth=".4" opacity=".12" />
+          </pattern>
           <linearGradient id={torsoGradId} x1="18%" y1="0%" x2="82%" y2="100%">
             <stop offset="0%" stopColor={palette.shellLight} />
             <stop offset="48%" stopColor={palette.shellMid} />
@@ -1149,19 +1104,14 @@ export function LumiAvatar({
             <stop offset="0%" stopColor={palette.visorTop} />
             <stop offset="100%" stopColor={palette.visorBottom} />
           </linearGradient>
-          <linearGradient id={glassSheenId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
-            <stop offset="45%" stopColor="#ffffff" stopOpacity="0.04" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-          </linearGradient>
           <radialGradient id={shadowGradId} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#0f172a" stopOpacity="0.32" />
             <stop offset="65%" stopColor="#0f172a" stopOpacity="0.12" />
             <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
           </radialGradient>
           <radialGradient id={auraGradId} cx="50%" cy="55%" r="50%">
-            <stop offset="0%" stopColor={accentColor} stopOpacity="0.30" />
-            <stop offset="60%" stopColor={accentColor} stopOpacity="0.09" />
+            <stop offset="0%" stopColor={accentColor} stopOpacity="0.12" />
+            <stop offset="60%" stopColor={accentColor} stopOpacity="0.04" />
             <stop offset="100%" stopColor={accentColor} stopOpacity="0" />
           </radialGradient>
           <filter id={opticGlowId} x="-35%" y="-35%" width="170%" height="170%">
@@ -1172,7 +1122,7 @@ export function LumiAvatar({
             </feMerge>
           </filter>
           <clipPath id={visorClipId}>
-            <rect x="48" y="37.5" width="64" height="38" rx="16" />
+            <path d="M38 40L97 43Q101 43 101 48L99 70Q99 75 94 76L41 72Q37 72 37 67L35 47Q35 41 38 40Z" />
           </clipPath>
         </defs>
 
@@ -1213,499 +1163,41 @@ export function LumiAvatar({
           </g>
         )}
 
-        <g ref={reg('squash')}>
-          <g ref={reg('root')}>
-            {/* Cat tail */}
-            {skin === 'cat' && (
-              <g ref={reg('tail')}>
-                <path
-                  d="M 103 128 C 122 128 134 118 131 102 C 129 94 123 93 122 98"
-                  fill="none"
-                  stroke={palette.trimDark}
-                  strokeWidth="7.5"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 103 128 C 122 128 134 118 131 102 C 129 94 123 93 122 98"
-                  fill="none"
-                  stroke={`url(#${shellGradId})`}
-                  strokeWidth="4.8"
-                  strokeLinecap="round"
-                />
-                <circle cx="122.5" cy="97.5" r="3.2" fill={palette.accent} />
-              </g>
-            )}
-
-            <g ref={reg('torso')}>
-              {/* Backpack */}
-              <rect
-                x="49"
-                y="93"
-                width="62"
-                height="34"
-                rx="11"
-                fill={`url(#${jointGradId})`}
-                stroke={palette.trimDark}
-                strokeWidth="1.2"
-              />
-              <rect x="58" y="125" width="9" height="5" rx="2" fill={palette.trimDark} />
-              <rect x="93" y="125" width="9" height="5" rx="2" fill={palette.trimDark} />
-              {showThrusters && (
-                <g>
-                  <polygon points="59,130 66,130 62.5,144" fill={accentColor} opacity="0.85">
-                    <animate attributeName="opacity" values="0.5;1;0.5" dur="0.22s" repeatCount="indefinite" />
-                  </polygon>
-                  <polygon points="60.5,130 64.5,130 62.5,138" fill="#ffffff" opacity="0.85" />
-                  <polygon points="94,130 101,130 97.5,144" fill={accentColor} opacity="0.85">
-                    <animate attributeName="opacity" values="0.5;1;0.5" dur="0.22s" repeatCount="indefinite" />
-                  </polygon>
-                  <polygon points="95.5,130 99.5,130 97.5,138" fill="#ffffff" opacity="0.85" />
+        <LumiChassis
+          palette={palette}
+          skin={skin}
+          pose={activePose}
+          level={level}
+          accent={accentColor}
+          eyeColor={eyeColor}
+          register={reg}
+          paint={{
+            shell: shellGradId,
+            torso: torsoGradId,
+            side: sideGradId,
+            fabric: fabricGradId,
+            weave: weaveId,
+            trim: trimGradId,
+            joint: jointGradId,
+            visor: visorGradId,
+            clip: visorClipId
+          }}
+          display={renderChestDisplay()}
+          mouth={renderMouth()}
+          eyes={
+            <>
+              {renderEyebrows()}
+              {renderEyes()}
+              {showGlasses && (
+                <g fill="rgba(255,255,255,.025)" stroke={palette.shellDark} strokeWidth="1.5">
+                  <rect x="54" y="47" width="20" height="17" rx="5" />
+                  <rect x="86" y="47" width="20" height="17" rx="5" />
+                  <path d="M74 54h12M50 52l4 1M106 53l4-1" fill="none" />
                 </g>
               )}
-
-              {/* Scarf tail, drawn behind torso so it peeks out and flutters */}
-              <g ref={reg('scarf')}>
-                <path
-                  d="M 88 88 C 98 88 106 92 108 102 C 109 108 107 112 105 116 L 101.5 110 L 98 117 L 96 104 C 95 98 91 93 88 88 Z"
-                  fill={accentColor}
-                  stroke={palette.trimDark}
-                  strokeWidth="1.1"
-                  strokeLinejoin="round"
-                />
-                <path d="M 99 98 L 103 108" stroke="#ffffff" strokeOpacity="0.4" strokeWidth="1.2" strokeLinecap="round" />
-              </g>
-
-              {/* LEFT LEG */}
-              <g ref={reg('lHip')}>
-                <circle cx="66" cy="134" r="5.5" fill={`url(#${jointGradId})`} />
-                <rect
-                  x="60"
-                  y="133"
-                  width="12"
-                  height="13.5"
-                  rx="5"
-                  fill={`url(#${shellGradId})`}
-                  stroke={palette.trimDark}
-                  strokeWidth="1"
-                />
-                <g ref={reg('lKnee')}>
-                  <circle cx="66" cy="145" r="4.6" fill={`url(#${jointGradId})`} />
-                  <circle cx="66" cy="145" r="1.8" fill={palette.shellLight} opacity="0.55" />
-                  <path
-                    d="M 60 146 L 72 146 L 73 157 C 73 160 70.5 161.5 67.5 161.5 L 55.5 161.5 C 52.2 161.5 51 159.2 52 156.5 C 53 153.5 56.5 152.5 59.5 151.5 Z"
-                    fill={`url(#${shellGradId})`}
-                    stroke={palette.trimDark}
-                    strokeWidth="1.2"
-                    strokeLinejoin="round"
-                  />
-                  <rect x="60.5" y="147.5" width="11" height="3" rx="1.5" fill={`url(#${trimGradId})`} />
-                  <rect x="52.5" y="159.2" width="20" height="3.2" rx="1.6" fill={palette.trimDark} />
-                  <rect x="56" y="155.8" width="9" height="1.8" rx="0.9" fill={accentColor} opacity="0.9" />
-                </g>
-              </g>
-
-              {/* RIGHT LEG */}
-              <g ref={reg('rHip')}>
-                <circle cx="94" cy="134" r="5.5" fill={`url(#${jointGradId})`} />
-                <rect
-                  x="88"
-                  y="133"
-                  width="12"
-                  height="13.5"
-                  rx="5"
-                  fill={`url(#${shellGradId})`}
-                  stroke={palette.trimDark}
-                  strokeWidth="1"
-                />
-                <g ref={reg('rKnee')}>
-                  <circle cx="94" cy="145" r="4.6" fill={`url(#${jointGradId})`} />
-                  <circle cx="94" cy="145" r="1.8" fill={palette.shellLight} opacity="0.55" />
-                  <path
-                    d="M 88 146 L 100 146 L 100.5 151.5 C 103.5 152.5 107 153.5 108 156.5 C 109 159.2 107.8 161.5 104.5 161.5 L 92.5 161.5 C 89.5 161.5 87 160 87 157 Z"
-                    fill={`url(#${shellGradId})`}
-                    stroke={palette.trimDark}
-                    strokeWidth="1.2"
-                    strokeLinejoin="round"
-                  />
-                  <rect x="88.5" y="147.5" width="11" height="3" rx="1.5" fill={`url(#${trimGradId})`} />
-                  <rect x="87.5" y="159.2" width="20" height="3.2" rx="1.6" fill={palette.trimDark} />
-                  <rect x="95" y="155.8" width="9" height="1.8" rx="0.9" fill={accentColor} opacity="0.9" />
-                </g>
-              </g>
-
-              {/* Pelvis */}
-              <path
-                d="M 60 125 L 100 125 L 97 135 C 96 137 93 138 89 138 L 71 138 C 67 138 64 137 63 135 Z"
-                fill={`url(#${jointGradId})`}
-                stroke={palette.trimDark}
-                strokeWidth="1.1"
-              />
-              <rect x="75" y="128" width="10" height="5.5" rx="2" fill={`url(#${trimGradId})`} />
-              <circle cx="80" cy="130.7" r="1.4" fill={accentColor} />
-
-              {/* Chest chassis (breathes) */}
-              <g ref={reg('chest')}>
-                <path
-                  d="M 54 96 C 54 88.5 61 86 80 86 C 99 86 106 88.5 106 96 L 104 121 C 103.5 126.5 98 129 80 129 C 62 129 56.5 126.5 56 121 Z"
-                  fill={`url(#${torsoGradId})`}
-                  stroke={palette.trimDark}
-                  strokeWidth="1.4"
-                />
-                <ellipse cx="70" cy="92" rx="12" ry="2.6" fill="#ffffff" opacity="0.5" />
-                <path
-                  d="M 57 104 L 63 104 M 97 104 L 103 104"
-                  stroke={palette.trimDark}
-                  strokeWidth="1.1"
-                  opacity="0.28"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 62 88.5 Q 80 93.5 98 88.5"
-                  fill="none"
-                  stroke={`url(#${trimGradId})`}
-                  strokeWidth="3.2"
-                  strokeLinecap="round"
-                />
-                <rect
-                  x="63"
-                  y="98.5"
-                  width="34"
-                  height="23"
-                  rx="7.5"
-                  fill={`url(#${visorGradId})`}
-                  stroke={palette.visorRim}
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M 67 100.5 L 82 100.5 L 70 116 L 65.5 116 C 64.8 111 65 103 67 100.5 Z"
-                  fill={`url(#${glassSheenId})`}
-                />
-                {renderChestDisplay()}
-              </g>
-
-              {/* Neck + scarf band */}
-              <rect x="72" y="77.5" width="16" height="11" rx="4" fill={`url(#${jointGradId})`} />
-              <line x1="74" y1="81.5" x2="86" y2="81.5" stroke="#ffffff" strokeOpacity="0.24" strokeWidth="1.3" />
-              <rect
-                x="68"
-                y="83"
-                width="24"
-                height="8"
-                rx="4"
-                fill={accentColor}
-                stroke={palette.trimDark}
-                strokeWidth="1.1"
-              />
-              <path d="M 71 85.5 Q 80 88 89 85.5" fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
-            </g>
-
-            {/* HEAD */}
-            <g ref={reg('head')}>
-              {skin === 'cat' && (
-                <g>
-                  <path
-                    d="M 41 38 L 45 13 C 45.6 10.2 48.8 9.5 51 11.4 L 64 25 Z"
-                    fill={`url(#${shellGradId})`}
-                    stroke={palette.trimDark}
-                    strokeWidth="1.3"
-                    strokeLinejoin="round"
-                  />
-                  <polygon points="45.5,33.5 48,17.5 59.5,27" fill={palette.accent} opacity="0.72" />
-                  <path
-                    d="M 119 38 L 115 13 C 114.4 10.2 111.2 9.5 109 11.4 L 96 25 Z"
-                    fill={`url(#${shellGradId})`}
-                    stroke={palette.trimDark}
-                    strokeWidth="1.3"
-                    strokeLinejoin="round"
-                  />
-                  <polygon points="114.5,33.5 112,17.5 100.5,27" fill={palette.accent} opacity="0.72" />
-                </g>
-              )}
-
-              {skin === 'cyber' && level < 2 && (
-                <g>
-                  <path d="M 60 26 L 52 11" stroke={palette.trimLight} strokeWidth="2.4" strokeLinecap="round" />
-                  <circle cx="51.5" cy="10" r="2.6" fill={eyeColor} />
-                  <path d="M 100 26 L 108 11" stroke={palette.trimLight} strokeWidth="2.4" strokeLinecap="round" />
-                  <circle cx="108.5" cy="10" r="2.6" fill={eyeColor} />
-                </g>
-              )}
-
-              {level >= 2 && (
-                <g>
-                  <path
-                    d="M 64 25 L 67 12.5 L 74.5 19 L 80 8.5 L 85.5 19 L 93 12.5 L 96 25 Z"
-                    fill="#f59e0b"
-                    stroke="#92400e"
-                    strokeWidth="1.3"
-                    strokeLinejoin="round"
-                  />
-                  <path d="M 66.5 22.5 L 93.5 22.5" stroke="#fef3c7" strokeWidth="1.5" opacity="0.85" />
-                  <circle cx="80" cy="17.5" r="1.8" fill="#fef3c7">
-                    <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite" />
-                  </circle>
-                  <circle cx="71.5" cy="19.5" r="1.3" fill="#fef3c7" />
-                  <circle cx="88.5" cy="19.5" r="1.3" fill="#fef3c7" />
-                </g>
-              )}
-
-              {level < 2 && skin !== 'cat' && skin !== 'cyber' && (
-                <g ref={reg('antenna')}>
-                  <rect x="74" y="21.5" width="12" height="5" rx="2.5" fill={`url(#${trimGradId})`} />
-                  <line
-                    x1="80"
-                    y1="22"
-                    x2="80"
-                    y2="11"
-                    stroke={`url(#${jointGradId})`}
-                    strokeWidth="3.2"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="80" cy="9.5" r="4.6" fill={accentColor} stroke={palette.trimDark} strokeWidth="1">
-                    <animate
-                      attributeName="r"
-                      values={
-                        activePose === 'think' || activePose === 'alert'
-                          ? '4;5.8;4'
-                          : '4.3;4.9;4.3'
-                      }
-                      dur={isSleep ? '4s' : '1.3s'}
-                      repeatCount="indefinite"
-                    />
-                  </circle>
-                  <circle cx="78.5" cy="8" r="1.4" fill="#ffffff" opacity="0.85" />
-                </g>
-              )}
-
-              {/* Earpods */}
-              <rect
-                x="28.5"
-                y="43"
-                width="11"
-                height="24"
-                rx="5.5"
-                fill={`url(#${trimGradId})`}
-                stroke={palette.trimDark}
-                strokeWidth="1.2"
-              />
-              <rect x="30.5" y="48.5" width="3" height="13" rx="1.5" fill={accentColor} opacity="0.95">
-                <animate attributeName="opacity" values="0.55;1;0.55" dur="2.4s" repeatCount="indefinite" />
-              </rect>
-              <rect
-                x="120.5"
-                y="43"
-                width="11"
-                height="24"
-                rx="5.5"
-                fill={`url(#${trimGradId})`}
-                stroke={palette.trimDark}
-                strokeWidth="1.2"
-              />
-              <rect x="126.5" y="48.5" width="3" height="13" rx="1.5" fill={accentColor} opacity="0.95">
-                <animate attributeName="opacity" values="0.55;1;0.55" dur="2.4s" begin="1.2s" repeatCount="indefinite" />
-              </rect>
-
-              {/* Helmet shell */}
-              <path
-                d="M 41 44 C 41 28 54 24 80 24 C 106 24 119 28 119 44 L 118 65 C 117.5 76.5 107 82 80 82 C 53 82 42.5 76.5 42 65 Z"
-                fill={`url(#${shellGradId})`}
-                stroke={palette.trimDark}
-                strokeWidth="1.5"
-              />
-              <ellipse cx="67" cy="30.5" rx="18" ry="3.6" fill="#ffffff" opacity="0.55" />
-              <path
-                d="M 55 28.5 Q 80 26 105 28.5"
-                fill="none"
-                stroke={palette.trimDark}
-                strokeWidth="0.9"
-                opacity="0.16"
-              />
-              <path
-                d="M 62 79.5 Q 80 81.5 98 79.5"
-                fill="none"
-                stroke="#ffffff"
-                strokeWidth="1.2"
-                opacity="0.35"
-                strokeLinecap="round"
-              />
-
-              <rect x="46.5" y="36.5" width="67" height="40" rx="17" fill={palette.trimDark} opacity="0.22" />
-              <rect
-                x="48"
-                y="37.5"
-                width="64"
-                height="38"
-                rx="16"
-                fill={`url(#${visorGradId})`}
-                stroke={palette.visorRim}
-                strokeWidth="1.8"
-              />
-              <path
-                d="M 60 39 L 83 39 L 62 74 L 54 74 C 49.8 68 49.5 44 60 39 Z"
-                fill={`url(#${glassSheenId})`}
-              />
-
-              {/* Moving glass shimmer */}
-              <g clipPath={`url(#${visorClipId})`}>
-                <rect x="-20" y="30" width="9" height="50" fill="#ffffff" opacity="0.12" transform="skewX(-20)">
-                  <animate
-                    attributeName="x"
-                    values="30;150;150"
-                    keyTimes="0;0.35;1"
-                    dur="7s"
-                    repeatCount="indefinite"
-                  />
-                </rect>
-              </g>
-
-              {/* Cheeks */}
-              <ellipse
-                cx="56.5"
-                cy="65.5"
-                rx={activePose === 'petted' ? 5.2 : 3.8}
-                ry={activePose === 'petted' ? 3.2 : 2.3}
-                fill={palette.blush}
-                opacity={activePose === 'petted' ? 0.9 : isJoyful || skin === 'sakura' ? 0.65 : 0.3}
-              />
-              <ellipse
-                cx="103.5"
-                cy="65.5"
-                rx={activePose === 'petted' ? 5.2 : 3.8}
-                ry={activePose === 'petted' ? 3.2 : 2.3}
-                fill={palette.blush}
-                opacity={activePose === 'petted' ? 0.9 : isJoyful || skin === 'sakura' ? 0.65 : 0.3}
-              />
-
-              {skin === 'cat' && (
-                <g stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1.3" strokeLinecap="round">
-                  <line x1="42" y1="60" x2="50.5" y2="62" />
-                  <line x1="41" y1="65.5" x2="50.5" y2="65.5" />
-                  <line x1="118" y1="60" x2="109.5" y2="62" />
-                  <line x1="119" y1="65.5" x2="109.5" y2="65.5" />
-                </g>
-              )}
-
-              <g ref={reg('eyes')}>
-                {renderEyebrows()}
-                {renderEyes()}
-                {showGlasses && (
-                  <g stroke="#e2e8f0" strokeWidth="1.9" fill="rgba(255,255,255,0.06)">
-                    <rect x="54" y="48.5" width="20" height="15" rx="5" />
-                    <rect x="86" y="48.5" width="20" height="15" rx="5" />
-                    <line x1="74" y1="55.5" x2="86" y2="55.5" />
-                    <line x1="49" y1="54.5" x2="54" y2="54.5" />
-                    <line x1="106" y1="54.5" x2="111" y2="54.5" />
-                  </g>
-                )}
-              </g>
-
-              {renderMouth()}
-            </g>
-
-            {/* FOREGROUND ARMS (follow torso tilt, render in front of chin/visor) */}
-            <g ref={reg('armsLayer')}>
-              {/* LEFT ARM */}
-              <g ref={reg('lSh')}>
-                <circle cx="50" cy="96" r="5.6" fill={`url(#${jointGradId})`} />
-                <path
-                  d="M 43 96 C 43 90.5 47 88 53 89.5 L 54.5 97.5 L 43.5 99 Z"
-                  fill={`url(#${trimGradId})`}
-                  stroke={palette.trimDark}
-                  strokeWidth="1"
-                />
-                <rect
-                  x="45.2"
-                  y="97"
-                  width="9.6"
-                  height="16.5"
-                  rx="4.8"
-                  fill={`url(#${shellGradId})`}
-                  stroke={palette.trimDark}
-                  strokeWidth="1.1"
-                />
-                <g ref={reg('lEl')}>
-                  <circle cx="50" cy="113" r="4.5" fill={`url(#${jointGradId})`} />
-                  <rect
-                    x="44.8"
-                    y="113"
-                    width="10.4"
-                    height="13.5"
-                    rx="4.8"
-                    fill={`url(#${shellGradId})`}
-                    stroke={palette.trimDark}
-                    strokeWidth="1.1"
-                  />
-                  <rect x="45.5" y="122.5" width="9" height="2.4" rx="1.2" fill={accentColor} opacity="0.9" />
-                  <circle
-                    cx="50"
-                    cy="128.5"
-                    r="5.6"
-                    fill={`url(#${jointGradId})`}
-                    stroke={palette.trimDark}
-                    strokeWidth="1"
-                  />
-                  <circle cx="54.2" cy="126.5" r="2.2" fill={`url(#${jointGradId})`} />
-                  <circle cx="50" cy="128.5" r="2.1" fill={eyeColor} opacity="0.9" />
-                </g>
-              </g>
-
-              {/* RIGHT ARM */}
-              <g ref={reg('rSh')}>
-                <circle cx="110" cy="96" r="5.6" fill={`url(#${jointGradId})`} />
-                <path
-                  d="M 117 96 C 117 90.5 113 88 107 89.5 L 105.5 97.5 L 116.5 99 Z"
-                  fill={`url(#${trimGradId})`}
-                  stroke={palette.trimDark}
-                  strokeWidth="1"
-                />
-                <rect
-                  x="105.2"
-                  y="97"
-                  width="9.6"
-                  height="16.5"
-                  rx="4.8"
-                  fill={`url(#${shellGradId})`}
-                  stroke={palette.trimDark}
-                  strokeWidth="1.1"
-                />
-                <g ref={reg('rEl')}>
-                  <circle cx="110" cy="113" r="4.5" fill={`url(#${jointGradId})`} />
-                  <rect
-                    x="104.8"
-                    y="113"
-                    width="10.4"
-                    height="13.5"
-                    rx="4.8"
-                    fill={`url(#${shellGradId})`}
-                    stroke={palette.trimDark}
-                    strokeWidth="1.1"
-                  />
-                  <rect x="105.5" y="122.5" width="9" height="2.4" rx="1.2" fill={accentColor} opacity="0.9" />
-                  <circle
-                    cx="110"
-                    cy="128.5"
-                    r="5.6"
-                    fill={`url(#${jointGradId})`}
-                    stroke={palette.trimDark}
-                    strokeWidth="1"
-                  />
-                  <circle cx="105.8" cy="126.5" r="2.2" fill={`url(#${jointGradId})`} />
-                  <circle cx="110" cy="128.5" r="2.1" fill={eyeColor} opacity="0.9" />
-
-                  {activePose === 'eating' && (
-                    <g transform="translate(110, 136)">
-                      <circle cx="0" cy="0" r="6.4" fill="#eab308" stroke="#b45309" strokeWidth="1.3" />
-                      <circle cx="-2" cy="-1.6" r="1.2" fill="#78350f" />
-                      <circle cx="2" cy="1.4" r="1.2" fill="#78350f" />
-                      <circle cx="-1" cy="2.6" r="1" fill="#78350f" />
-                      <circle cx="2.2" cy="-2.1" r="0.9" fill="#78350f" />
-                    </g>
-                  )}
-                </g>
-              </g>
-            </g>
-          </g>
-        </g>
+            </>
+          }
+        />
 
         {/* FX */}
         {activePose === 'petted' && (
@@ -1821,6 +1313,7 @@ export function LumiAvatar({
           </g>
         )}
       </svg>
+      </div>
     </div>
   )
 }

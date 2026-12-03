@@ -94,12 +94,26 @@ describe('SQLite Database & Repositories', () => {
     expect(moved?.status).toBe('done')
     expect(moved?.progress).toBe(100)
 
+    const settingsRepo = new SettingsRepository(db)
+    settingsRepo.updateSettings({
+      mascotName: 'Lumi do estúdio',
+      mascotSkin: 'cat',
+      mascotFace: 'kawaii',
+      mascotPose: 'sit'
+    })
+    settingsRepo.updateSettings({ mascotFace: 'glasses' })
     db.close()
 
     // Reopen persisted file
     const reopened = await LumiDatabase.open(dbPath, false)
     const reopenedTasks = new TaskRepository(reopened).listTasks(project.id)
     expect(reopenedTasks.some((t) => t.id === t1.id && t.status === 'done')).toBe(true)
+    expect(new SettingsRepository(reopened).getSettings()).toMatchObject({
+      mascotName: 'Lumi do estúdio',
+      mascotSkin: 'cat',
+      mascotFace: 'glasses',
+      mascotPose: 'sit'
+    })
     reopened.close()
 
     fs.rmSync(tmpDir, { recursive: true, force: true })

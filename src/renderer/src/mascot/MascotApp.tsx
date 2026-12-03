@@ -556,7 +556,8 @@ export function MascotApp() {
               pose={pose}
               skin={skin}
               face={face}
-              size={118}
+              size={144}
+              dimensional
               followCursor={!isSleeping}
               level={stats.level}
               focusActive={focusSecondsLeft !== null}
@@ -620,6 +621,7 @@ export function MascotApp() {
         </div>
         <div onClick={() => void openPanel('chat')} className="cursor-pointer mt-1">
           <LumiAvatar
+            dimensional
             mood="alert"
             pose={pose}
             skin={skin}
@@ -653,6 +655,7 @@ export function MascotApp() {
               className="w-15 h-15 rounded-xl bg-white/90 dark:bg-[#0E131B] border border-slate-200/90 dark:border-[#253042] flex items-center justify-center shrink-0 shadow-2xs hover:border-sky-400/60 transition"
             >
               <LumiAvatar
+                dimensional
                 mood={effectiveMood}
                 pose={pose}
                 skin={skin}

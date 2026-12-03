@@ -84,10 +84,10 @@ export function SettingsView() {
               face={settings.mascotFace}
               pose={settings.mascotPose}
               mood={settings.mascotSleepMode ? 'sleepy' : 'idle'}
-              size={152}
+              size={176}
+              dimensional
               followCursor={true}
               level={mascotStats?.level ?? 1}
-              disableAutoIdle={true}
             />
             <div className="text-center">
               <div className="text-sm font-bold">{settings.mascotName}</div>
@@ -129,7 +129,7 @@ export function SettingsView() {
               </div>
             </div>
 
-            {/* Skins with Mini Live Previews */}
+            {/* Material swatches share one live preview of the actual desktop model. */}
             <div>
               <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
                 Acabamentos & Skins
@@ -141,6 +141,7 @@ export function SettingsView() {
                   return (
                     <button
                       key={sKey}
+                      aria-pressed={active}
                       onClick={() => updateSettings({ mascotSkin: sKey })}
                       className={`flex flex-col items-center gap-1 p-2 rounded-xl border transition ${
                         active
@@ -148,14 +149,14 @@ export function SettingsView() {
                           : 'border-slate-200 dark:border-[#263244] bg-white dark:bg-[#18202D] hover:border-sky-400/60'
                       }`}
                     >
-                      <LumiAvatar
-                        skin={sKey}
-                        face={settings.mascotFace}
-                        pose="stand"
-                        size={52}
-                        followCursor={false}
-                        disableAutoIdle={true}
-                      />
+                      <span
+                        className="relative block w-full h-12 rounded-lg overflow-hidden border border-black/10"
+                        aria-hidden="true"
+                        style={{ background: s.swatch }}
+                      >
+                        <span className="absolute inset-x-0 bottom-0 h-3" style={{ background: s.jointDark }} />
+                        <span className="absolute right-1.5 top-1.5 w-2 h-2 rounded-full" style={{ background: s.eyeColor }} />
+                      </span>
                       <span className="text-[11px] font-semibold">{s.label}</span>
                     </button>
                   )

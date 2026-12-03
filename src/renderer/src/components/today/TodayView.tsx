@@ -194,6 +194,7 @@ export function TodayView() {
               className="my-1 transition-transform active:scale-95 focus:outline-none"
             >
               <LumiAvatar
+                dimensional
                 mood={settings?.mascotSleepMode ? 'sleepy' : previewMood}
                 pose={activePose}
                 skin={activeSkin}

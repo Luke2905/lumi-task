@@ -270,6 +270,7 @@ export function App() {
             >
               <div className="w-9 h-9 rounded-lg bg-white dark:bg-[#0F141D] border border-slate-200/70 dark:border-slate-800 flex items-center justify-center shrink-0">
                 <LumiAvatar
+                  dimensional
                   skin={settings?.mascotSkin}
                   face={settings?.mascotFace}
                   pose={settings?.mascotPose}
