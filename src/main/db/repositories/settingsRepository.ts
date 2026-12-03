@@ -3,6 +3,7 @@ import type {
   LlmProviderType,
   MascotFace,
   MascotInteractionType,
+  MascotPose,
   MascotSkin,
   MascotStats
 } from '@shared/types'
@@ -20,6 +21,7 @@ const DEFAULT_SETTINGS: Omit<
   mascotName: 'Lumi',
   mascotSkin: 'classic',
   mascotFace: 'cute',
+  mascotPose: 'auto',
   mascotSleepMinutes: 3,
   mascotSleepMode: false,
   reminderMinutesBefore: 10,
@@ -69,6 +71,7 @@ export class SettingsRepository {
       mascotName: parseJson('mascotName', DEFAULT_SETTINGS.mascotName),
       mascotSkin: parseJson<MascotSkin>('mascotSkin', DEFAULT_SETTINGS.mascotSkin),
       mascotFace: parseJson<MascotFace>('mascotFace', DEFAULT_SETTINGS.mascotFace),
+      mascotPose: parseJson<MascotPose>('mascotPose', DEFAULT_SETTINGS.mascotPose),
       mascotSleepMinutes: parseJson('mascotSleepMinutes', DEFAULT_SETTINGS.mascotSleepMinutes),
       mascotSleepMode: parseJson('mascotSleepMode', DEFAULT_SETTINGS.mascotSleepMode),
       reminderMinutesBefore: parseJson('reminderMinutesBefore', DEFAULT_SETTINGS.reminderMinutesBefore),

@@ -74,15 +74,15 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 backdrop-blur-xs p-4"
       onClick={onClose}
     >
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-white dark:bg-[#151B24] border border-slate-200 dark:border-[#242F40] shadow-2xl overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#222C3C] flex items-center justify-between">
           <h3 className="font-semibold text-base">
             {event ? 'Editar Compromisso' : 'Novo Compromisso'}
           </h3>
@@ -118,7 +118,7 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex.: Reunião de alinhamento"
-              className="w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="w-full text-sm rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none focus:border-sky-500"
             />
           </div>
 
@@ -129,7 +129,7 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
             <select
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
-              className="w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none"
+              className="w-full text-sm rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none"
             >
               {accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
@@ -146,7 +146,7 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
                 type="datetime-local"
                 value={startLocal}
                 onChange={(e) => setStartLocal(e.target.value)}
-                className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 outline-none"
+                className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-2.5 py-2 outline-none"
               />
             </div>
             <div>
@@ -155,7 +155,7 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
                 type="datetime-local"
                 value={endLocal}
                 onChange={(e) => setEndLocal(e.target.value)}
-                className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 outline-none"
+                className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-2.5 py-2 outline-none"
               />
             </div>
           </div>
@@ -165,7 +165,7 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
               type="checkbox"
               checked={allDay}
               onChange={(e) => setAllDay(e.target.checked)}
-              className="rounded accent-indigo-600"
+              className="rounded accent-sky-600"
             />
             Dia inteiro
           </label>
@@ -177,18 +177,18 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Sala, Google Meet..."
-                className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none"
+                className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1 flex items-center gap-1">
+              <label className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1">
                 <Video className="w-3 h-3" /> Link da Reunião
               </label>
               <input
                 value={meetingUrl}
                 onChange={(e) => setMeetingUrl(e.target.value)}
                 placeholder="https://meet.google.com/..."
-                className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none"
+                className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none"
               />
             </div>
           </div>
@@ -200,7 +200,7 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
             <select
               value={linkedTaskId}
               onChange={(e) => setLinkedTaskId(e.target.value)}
-              className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none"
+              className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none"
             >
               <option value="">Nenhuma tarefa vinculada</option>
               {tasks
@@ -219,12 +219,12 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 outline-none resize-none"
+              className="w-full text-xs rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] p-2.5 outline-none resize-none"
             />
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2 bg-slate-50 dark:bg-slate-900/50">
+        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#222C3C] flex justify-end gap-2 bg-slate-50 dark:bg-[#10151E]">
           <button
             type="button"
             onClick={onClose}
@@ -234,7 +234,7 @@ export function EventModal({ event, initialDate, initialTaskId, onClose }: Event
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="btn-primary px-4 py-2 rounded-xl text-xs font-semibold"
           >
             Salvar & Sincronizar
           </button>

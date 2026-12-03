@@ -32,6 +32,7 @@ describe('SQLite Database & Repositories', () => {
       mascotFace: 'kawaii',
       mascotSleepMinutes: 5,
       mascotSleepMode: true,
+      mascotPose: 'dance',
       launchOnStartup: true
     })
     expect(updatedSettings.mascotSkin).toBe('cat')
@@ -39,6 +40,8 @@ describe('SQLite Database & Repositories', () => {
     expect(updatedSettings.mascotSleepMinutes).toBe(5)
     expect(updatedSettings.mascotSleepMode).toBe(true)
     expect(updatedSettings.launchOnStartup).toBe(true)
+    expect(updatedSettings.mascotPose).toBe('dance')
+    expect(settingsRepo.getSettings().mascotPose).toBe('dance')
 
     db.close()
   })
