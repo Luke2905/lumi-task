@@ -19,6 +19,17 @@ export type MascotMood =
 export type MascotInteractionType = 'pet' | 'feed' | 'play' | 'focus_complete'
 export type MascotSkin = 'classic' | 'cat' | 'cyber' | 'sakura' | 'stealth' | 'gold'
 export type MascotFace = 'cute' | 'kawaii' | 'pixel' | 'minimal' | 'glasses'
+export type MascotPose =
+  | 'auto'
+  | 'stand'
+  | 'wave'
+  | 'sit'
+  | 'focus'
+  | 'think'
+  | 'celebrate'
+  | 'salute'
+  | 'stretch'
+  | 'dance'
 
 export interface MascotStats {
   energy: number
@@ -122,6 +133,7 @@ export interface AppSettings {
   mascotName: string
   mascotSkin: MascotSkin
   mascotFace: MascotFace
+  mascotPose: MascotPose
   mascotSleepMinutes: number
   mascotSleepMode: boolean
   reminderMinutesBefore: number

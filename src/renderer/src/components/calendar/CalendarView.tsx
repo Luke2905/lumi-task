@@ -100,8 +100,8 @@ export function CalendarView() {
 
   return (
     <div className="h-full flex overflow-hidden">
-      {/* Left Sidebar: Accounts & Tasks to Schedule */}
-      <aside className="w-72 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col gap-5 overflow-y-auto">
+      {/* Left Sidebar */}
+      <aside className="w-72 shrink-0 border-r border-slate-200 dark:border-[#212A38] bg-white dark:bg-[#141A23] p-4 flex flex-col gap-5 overflow-y-auto">
         <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -109,7 +109,7 @@ export function CalendarView() {
             </h3>
             <button
               onClick={() => setActiveView('settings')}
-              className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+              className="text-xs text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1"
             >
               <Settings2 className="w-3.5 h-3.5" /> Conectar
             </button>
@@ -118,7 +118,7 @@ export function CalendarView() {
             {accounts.map((acc) => (
               <label
                 key={acc.id}
-                className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition"
+                className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-100 dark:border-[#222C3C] hover:bg-slate-50 dark:hover:bg-[#19212E] cursor-pointer transition"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <input
@@ -142,7 +142,7 @@ export function CalendarView() {
           </div>
         </div>
 
-        <div className="border-t border-slate-200 dark:border-slate-800 pt-4">
+        <div className="border-t border-slate-200 dark:border-[#212A38] pt-4">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
             Agendar Tarefa (Time-Block)
           </h3>
@@ -158,10 +158,10 @@ export function CalendarView() {
                     event: null
                   })
                 }
-                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs bg-slate-50 dark:bg-slate-800/60 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition group"
+                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs bg-slate-50 dark:bg-[#19212E] hover:bg-sky-50 dark:hover:bg-sky-500/15 transition group"
               >
                 <span className="truncate font-medium">{t.title}</span>
-                <CalendarPlus className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 shrink-0" />
+                <CalendarPlus className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-600 shrink-0" />
               </button>
             ))}
           </div>
@@ -170,8 +170,7 @@ export function CalendarView() {
 
       {/* Main Calendar Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Toolbar */}
-        <div className="px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="px-6 py-3.5 border-b border-slate-200/85 dark:border-[#212A38] bg-white/80 dark:bg-[#11161F]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1">
               <button
@@ -182,7 +181,7 @@ export function CalendarView() {
               </button>
               <button
                 onClick={() => setCursorDate(new Date())}
-                className="px-3 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-3 py-1 rounded-lg text-xs font-semibold border border-slate-200 dark:border-[#283344] bg-white dark:bg-[#18202D] hover:border-sky-400"
               >
                 Hoje
               </button>
@@ -199,7 +198,7 @@ export function CalendarView() {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-[#18202D] p-1 border border-slate-200/70 dark:border-[#263244]">
               {(
                 [
                   { id: 'month', label: 'Mês' },
@@ -210,9 +209,9 @@ export function CalendarView() {
                 <button
                   key={m.id}
                   onClick={() => setMode(m.id)}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
                     mode === m.id
-                      ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs'
+                      ? 'bg-white dark:bg-[#232F42] text-sky-600 dark:text-sky-300 shadow-xs'
                       : 'text-slate-500'
                   }`}
                 >
@@ -224,7 +223,7 @@ export function CalendarView() {
             <button
               onClick={() => syncCalendars()}
               disabled={syncing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#283344] bg-white dark:bg-[#18202D] text-xs font-semibold hover:border-sky-400 transition disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
               Sincronizar
@@ -232,17 +231,16 @@ export function CalendarView() {
 
             <button
               onClick={() => setModalState({ open: true, date: cursorDate, event: null })}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
+              className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold"
             >
               <Plus className="w-3.5 h-3.5" /> Novo Evento
             </button>
           </div>
         </div>
 
-        {/* Grid Views */}
         {mode === 'month' && (
-          <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+          <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-[#10151E]">
+            <div className="grid grid-cols-7 border-b border-slate-200 dark:border-[#212A38] bg-slate-50 dark:bg-[#141A23]">
               {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => (
                 <div key={d} className="py-2 text-center text-xs font-semibold text-slate-400">
                   {d}
@@ -267,15 +265,15 @@ export function CalendarView() {
                   <div
                     key={dayStr}
                     onClick={() => setModalState({ open: true, date: day, event: null })}
-                    className={`border-r border-b border-slate-200/80 dark:border-slate-800/80 p-1.5 min-h-[105px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/60 transition flex flex-col gap-1 ${
-                      !inMonth ? 'bg-slate-50/50 dark:bg-slate-950/30 opacity-55' : ''
+                    className={`border-r border-b border-slate-200/80 dark:border-[#1E2736] p-1.5 min-h-[105px] cursor-pointer hover:bg-slate-50 dark:hover:bg-[#161E2B] transition flex flex-col gap-1 ${
+                      !inMonth ? 'bg-slate-50/50 dark:bg-[#0C1017] opacity-55' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between px-1">
                       <span
-                        className={`text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full ${
+                        className={`text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full tabular-nums ${
                           todayCell
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-sky-600 text-white shadow-xs'
                             : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -298,7 +296,7 @@ export function CalendarView() {
                           className="w-full text-left text-[11px] px-1.5 py-0.5 rounded border-l-2 truncate font-medium hover:brightness-95"
                         >
                           {!ev.allDay && (
-                            <span className="opacity-70 mr-1">
+                            <span className="opacity-70 mr-1 tabular-nums">
                               {format(parseISO(ev.startAt), 'HH:mm')}
                             </span>
                           )}
@@ -327,7 +325,7 @@ export function CalendarView() {
         )}
 
         {mode === 'week' && (
-          <div className="flex-1 grid grid-cols-7 overflow-y-auto divide-x divide-slate-200 dark:divide-slate-800">
+          <div className="flex-1 grid grid-cols-7 overflow-y-auto divide-x divide-slate-200 dark:divide-[#212A38] bg-white dark:bg-[#10151E]">
             {weekDays.map((day) => {
               const dayStr = format(day, 'yyyy-MM-dd')
               const dayEvents = visibleEvents
@@ -338,19 +336,19 @@ export function CalendarView() {
               return (
                 <div key={dayStr} className="flex flex-col p-2.5 gap-2">
                   <div
-                    className={`text-center pb-2 border-b border-slate-200 dark:border-slate-800 ${
-                      isToday(day) ? 'text-indigo-600 dark:text-indigo-400 font-bold' : ''
+                    className={`text-center pb-2 border-b border-slate-200 dark:border-[#212A38] ${
+                      isToday(day) ? 'text-sky-600 dark:text-sky-400 font-bold' : ''
                     }`}
                   >
                     <div className="text-[11px] uppercase text-slate-400">
                       {format(day, 'EEE', { locale: ptBR })}
                     </div>
-                    <div className="text-lg font-bold">{format(day, 'dd')}</div>
+                    <div className="text-lg font-bold tabular-nums">{format(day, 'dd')}</div>
                   </div>
 
                   <button
                     onClick={() => setModalState({ open: true, date: day, event: null })}
-                    className="py-1 text-[11px] rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 hover:text-indigo-500"
+                    className="py-1 text-[11px] rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 hover:text-sky-600"
                   >
                     + Evento
                   </button>
@@ -362,7 +360,7 @@ export function CalendarView() {
                       style={{ borderLeftColor: ev.color, backgroundColor: `${ev.color}16` }}
                       className="p-2 rounded-xl border-l-3 cursor-pointer hover:shadow-xs space-y-1"
                     >
-                      <div className="text-[10px] font-semibold opacity-75">
+                      <div className="text-[10px] font-semibold opacity-75 tabular-nums">
                         {format(parseISO(ev.startAt), 'HH:mm')} –{' '}
                         {format(parseISO(ev.endAt), 'HH:mm')}
                       </div>
@@ -374,7 +372,7 @@ export function CalendarView() {
                     <div
                       key={t.id}
                       onClick={() => setSelectedTaskId(t.id)}
-                      className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/70 text-xs cursor-pointer hover:ring-1 hover:ring-indigo-400"
+                      className="p-2 rounded-xl bg-slate-100 dark:bg-[#19212E] text-xs cursor-pointer hover:ring-1 hover:ring-sky-400"
                     >
                       <span className="font-medium">{t.title}</span>
                     </div>
@@ -386,7 +384,7 @@ export function CalendarView() {
         )}
 
         {mode === 'agenda' && (
-          <div className="flex-1 overflow-y-auto p-6 space-y-3">
+          <div className="flex-1 overflow-y-auto p-6 space-y-3 max-w-4xl w-full mx-auto">
             {upcomingEvents.length === 0 ? (
               <div className="text-center py-12 text-sm text-slate-400">
                 Nenhum evento encontrado para o período.
@@ -398,7 +396,7 @@ export function CalendarView() {
                   <div
                     key={ev.id}
                     onClick={() => setModalState({ open: true, event: ev })}
-                    className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-300 cursor-pointer transition"
+                    className="surface-card flex items-center justify-between gap-4 p-4 rounded-2xl hover:border-sky-400/60 cursor-pointer transition"
                   >
                     <div className="flex items-center gap-4 min-w-0">
                       <div
@@ -407,10 +405,10 @@ export function CalendarView() {
                       />
                       <div className="min-w-0">
                         <div className="font-semibold text-sm truncate">{ev.title}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">
+                        <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
                           {format(parseISO(ev.startAt), "dd 'de' MMM, HH:mm", { locale: ptBR })} –{' '}
                           {format(parseISO(ev.endAt), 'HH:mm')}
-                          {ev.location ? ` • ${ev.location}` : ''}
+                          {ev.location ? ` · ${ev.location}` : ''}
                         </div>
                       </div>
                     </div>

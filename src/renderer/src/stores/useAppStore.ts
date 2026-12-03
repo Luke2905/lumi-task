@@ -287,6 +287,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   clearOAuthError: () => set({ oauthError: null }),
 
   updateSettings: async (partial) => {
+    const prev = get().settings
+    if (prev) {
+      set({ settings: { ...prev, ...partial } })
+    }
     const updated = await window.api.updateSettings(partial)
     set({ settings: updated })
   },

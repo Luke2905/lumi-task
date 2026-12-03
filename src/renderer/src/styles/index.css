@@ -6,12 +6,17 @@
   body,
   #root {
     height: 100%;
-    font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    letter-spacing: -0.008em;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
   }
 
   ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
   }
 
   ::-webkit-scrollbar-track {
@@ -19,11 +24,76 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.35);
+    background: rgba(100, 116, 139, 0.28);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.6);
+    background: rgba(100, 116, 139, 0.5);
   }
+}
+
+.app-canvas {
+  background-color: #f3f6fa;
+  background-image:
+    radial-gradient(1100px 420px at 45% -120px, rgba(14, 165, 233, 0.09), transparent 70%),
+    radial-gradient(800px 360px at 90% -60px, rgba(245, 158, 11, 0.06), transparent 65%);
+}
+
+.dark .app-canvas {
+  background-color: #0d1117;
+  background-image:
+    radial-gradient(1100px 420px at 45% -120px, rgba(56, 189, 248, 0.1), transparent 70%),
+    radial-gradient(800px 360px at 90% -60px, rgba(245, 158, 11, 0.05), transparent 65%);
+}
+
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 18px -6px rgba(15, 23, 42, 0.05);
+}
+
+.dark .surface-card {
+  background-color: #151b24;
+  border: 1px solid #232c3b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 24px -8px rgba(0, 0, 0, 0.45);
+}
+
+.lumi-dot-stage {
+  background-image: radial-gradient(rgba(100, 116, 139, 0.18) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.dark .lumi-dot-stage {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 2px 6px -1px rgba(2, 132, 199, 0.35);
+  transition: all 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+  transform: translateY(-0.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 4px 10px -2px rgba(2, 132, 199, 0.45);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

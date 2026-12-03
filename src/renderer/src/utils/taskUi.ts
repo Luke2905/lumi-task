@@ -8,29 +8,33 @@ export const PRIORITY_META: Record<
 > = {
   urgent: {
     label: 'Urgente',
-    badgeClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25',
+    badgeClass:
+      'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
     dotColor: '#f43f5e'
   },
   high: {
     label: 'Alta',
-    badgeClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25',
+    badgeClass:
+      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
     dotColor: '#f59e0b'
   },
   medium: {
     label: 'Média',
-    badgeClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
+    badgeClass:
+      'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
     dotColor: '#0ea5e9'
   },
   low: {
     label: 'Baixa',
-    badgeClass: 'bg-slate-500/12 text-slate-600 dark:text-slate-400 border-slate-500/25',
+    badgeClass:
+      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
     dotColor: '#94a3b8'
   }
 }
 
 export const STATUS_META: Record<TaskStatus, { label: string; color: string }> = {
   todo: { label: 'A Fazer', color: '#64748b' },
-  in_progress: { label: 'Em Progresso', color: '#3b82f6' },
+  in_progress: { label: 'Em Progresso', color: '#0ea5e9' },
   review: { label: 'Revisão', color: '#f59e0b' },
   done: { label: 'Concluído', color: '#10b981' }
 }
@@ -41,23 +45,27 @@ export const PROVIDER_META: Record<
 > = {
   google: {
     label: 'Google',
-    color: '#4285F4',
-    pillClass: 'bg-blue-500/12 text-blue-600 dark:text-blue-400 border-blue-500/25'
+    color: '#2563eb',
+    pillClass:
+      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
   },
   outlook: {
     label: 'Outlook',
-    color: '#0078D4',
-    pillClass: 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-400 border-cyan-500/25'
+    color: '#0284c7',
+    pillClass:
+      'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30'
   },
   demo: {
-    label: 'Demo Sync',
-    color: '#6366f1',
-    pillClass: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 border-indigo-500/25'
+    label: 'Demo',
+    color: '#14b8a6',
+    pillClass:
+      'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/30'
   },
   local: {
     label: 'Local',
     color: '#64748b',
-    pillClass: 'bg-slate-500/12 text-slate-600 dark:text-slate-400 border-slate-500/25'
+    pillClass:
+      'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
   }
 }
 

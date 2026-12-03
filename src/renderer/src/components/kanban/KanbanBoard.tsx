@@ -124,7 +124,7 @@ export function KanbanBoard() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Toolbar */}
-      <div className="px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="px-6 py-3.5 border-b border-slate-200/85 dark:border-[#212A38] bg-white/80 dark:bg-[#11161F]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -132,13 +132,13 @@ export function KanbanBoard() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filtrar tarefas ou #tags..."
-              className="pl-9 pr-3 py-1.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/30 w-60"
+              className="pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-[#283344] bg-white dark:bg-[#18202D] outline-none focus:border-sky-500 w-60 shadow-2xs"
             />
           </div>
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            className="text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 outline-none"
+            className="text-xs rounded-xl border border-slate-200 dark:border-[#283344] bg-white dark:bg-[#18202D] px-3 py-1.5 outline-none shadow-2xs"
           >
             <option value="all">Todas prioridades</option>
             <option value="urgent">Urgente</option>
@@ -148,8 +148,8 @@ export function KanbanBoard() {
           </select>
         </div>
 
-        <div className="text-xs text-slate-500">
-          {filteredTasks.length} tarefas exibidas • Arraste cards entre colunas
+        <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+          {filteredTasks.length} tarefas exibidas · Arraste cards entre colunas
         </div>
       </div>
 
@@ -183,7 +183,7 @@ export function KanbanBoard() {
               {addingCol ? (
                 <form
                   onSubmit={handleCreateColumn}
-                  className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-400 space-y-2 shadow-sm"
+                  className="surface-card p-3 rounded-2xl border-sky-400 space-y-2"
                 >
                   <input
                     autoFocus
@@ -202,7 +202,7 @@ export function KanbanBoard() {
                     </button>
                     <button
                       type="submit"
-                      className="text-xs px-3 py-1 rounded-lg bg-indigo-600 text-white font-medium"
+                      className="btn-primary text-xs px-3 py-1 rounded-lg font-semibold"
                     >
                       Adicionar
                     </button>
@@ -211,7 +211,7 @@ export function KanbanBoard() {
               ) : (
                 <button
                   onClick={() => setAddingCol(true)}
-                  className="w-full py-3 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-sm text-slate-500 hover:text-indigo-600 hover:border-indigo-400 flex items-center justify-center gap-2 transition"
+                  className="w-full py-3 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-400 bg-white/40 dark:bg-white/[0.02] flex items-center justify-center gap-1.5 transition"
                 >
                   <Plus className="w-4 h-4" /> Nova coluna
                 </button>

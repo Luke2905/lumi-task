@@ -84,10 +84,15 @@ export function TaskDrawer() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/35 backdrop-blur-[1px]">
-      <div className="w-full max-w-lg h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-slate-950/35 backdrop-blur-[1px]"
+      onClick={() => setSelectedTaskId(null)}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg h-full bg-white dark:bg-[#151B24] border-l border-slate-200 dark:border-[#242F40] shadow-2xl flex flex-col"
+      >
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#222C3C] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span
               className={`text-xs font-medium px-2.5 py-1 rounded-full border ${PRIORITY_META[task.priority].badgeClass}`}
@@ -95,7 +100,7 @@ export function TaskDrawer() {
               {PRIORITY_META[task.priority].label}
             </span>
             {task.isMilestone && (
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/25 flex items-center gap-1">
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25 flex items-center gap-1">
                 <Flag className="w-3 h-3" /> Marco
               </span>
             )}
@@ -104,7 +109,7 @@ export function TaskDrawer() {
             <button
               onClick={handleScheduleToCalendar}
               title="Bloquear horário no calendário"
-              className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25 transition"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25 transition"
             >
               <CalendarPlus className="w-3.5 h-3.5" /> Agendar
             </button>
@@ -124,26 +129,24 @@ export function TaskDrawer() {
           </div>
         </div>
 
-        {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <div>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onBlur={handleSaveBasic}
-              className="w-full text-lg font-semibold bg-transparent border-b border-transparent focus:border-indigo-500 outline-none pb-1"
+              className="w-full text-lg font-semibold bg-transparent border-b border-transparent focus:border-sky-500 outline-none pb-1"
               placeholder="Título da tarefa"
             />
           </div>
 
-          {/* Grid Status & Priority */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1">Coluna / Status</label>
               <select
                 value={task.columnId}
                 onChange={(e) => updateTask({ id: task.id, columnId: e.target.value })}
-                className="w-full text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full text-sm rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none"
               >
                 {projectColumns.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -157,7 +160,7 @@ export function TaskDrawer() {
               <select
                 value={task.priority}
                 onChange={(e) => updateTask({ id: task.id, priority: e.target.value as TaskPriority })}
-                className="w-full text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full text-sm rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none"
               >
                 <option value="low">Baixa</option>
                 <option value="medium">Média</option>
@@ -167,7 +170,6 @@ export function TaskDrawer() {
             </div>
           </div>
 
-          {/* Datas para Gantt & Calendário */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1">Data de Início</label>
@@ -175,7 +177,7 @@ export function TaskDrawer() {
                 type="date"
                 value={task.startDate ?? ''}
                 onChange={(e) => updateTask({ id: task.id, startDate: e.target.value || null })}
-                className="w-full text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full text-sm rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none"
               />
             </div>
             <div>
@@ -184,16 +186,17 @@ export function TaskDrawer() {
                 type="date"
                 value={task.dueDate ?? ''}
                 onChange={(e) => updateTask({ id: task.id, dueDate: e.target.value || null })}
-                className="w-full text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full text-sm rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] px-3 py-2 outline-none"
               />
             </div>
           </div>
 
-          {/* Progresso e Marco */}
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 space-y-3">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#19212E] border border-slate-200/80 dark:border-[#263244] space-y-3">
             <div className="flex items-center justify-between text-xs font-medium">
-              <span className="text-slate-600 dark:text-slate-300">Progresso (Gantt)</span>
-              <span className="text-indigo-600 dark:text-indigo-400 font-semibold">{task.progress}%</span>
+              <span className="text-slate-600 dark:text-slate-300">Progresso</span>
+              <span className="text-sky-600 dark:text-sky-400 font-semibold tabular-nums">
+                {task.progress}%
+              </span>
             </div>
             <input
               type="range"
@@ -202,20 +205,19 @@ export function TaskDrawer() {
               step={5}
               value={task.progress}
               onChange={(e) => updateTask({ id: task.id, progress: Number(e.target.value) })}
-              className="w-full accent-indigo-600 cursor-pointer"
+              className="w-full accent-sky-600 cursor-pointer"
             />
             <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={task.isMilestone}
                 onChange={(e) => updateTask({ id: task.id, isMilestone: e.target.checked })}
-                className="rounded accent-indigo-600"
+                className="rounded accent-sky-600"
               />
-              Marcar como Marco (Milestone) no gráfico de Gantt
+              Marcar como Marco no cronograma
             </label>
           </div>
 
-          {/* Descrição */}
           <div>
             <label className="block text-xs font-medium text-slate-500 mb-1">Descrição</label>
             <textarea
@@ -223,30 +225,30 @@ export function TaskDrawer() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               onBlur={handleSaveBasic}
-              placeholder="Adicione contexto, links ou critérios de aceite..."
-              className="w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none"
+              placeholder="Adicione contexto, links ou critérios..."
+              className="w-full text-sm rounded-xl border border-slate-200 dark:border-[#2A3547] bg-slate-50 dark:bg-[#19212E] p-3 outline-none focus:border-sky-500 resize-none"
             />
           </div>
 
-          {/* Subtarefas */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <CheckSquare className="w-3.5 h-3.5" /> Subtarefas ({task.subtasks.filter((s) => s.completed).length}/{task.subtasks.length})
+              <span className="text-xs font-medium text-slate-500 flex items-center gap-1.5 tabular-nums">
+                <CheckSquare className="w-3.5 h-3.5" /> Subtarefas (
+                {task.subtasks.filter((s) => s.completed).length}/{task.subtasks.length})
               </span>
             </div>
             <div className="space-y-1.5 mb-2">
               {task.subtasks.map((sub) => (
                 <div
                   key={sub.id}
-                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 group"
+                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#19212E] group"
                 >
                   <label className="flex items-center gap-2 text-sm cursor-pointer flex-1 min-w-0">
                     <input
                       type="checkbox"
                       checked={sub.completed}
                       onChange={() => toggleSubtask(sub.id)}
-                      className="rounded accent-indigo-600"
+                      className="rounded accent-sky-600"
                     />
                     <span className={`truncate ${sub.completed ? 'line-through text-slate-400' : ''}`}>
                       {sub.title}
@@ -274,21 +276,20 @@ export function TaskDrawer() {
                 value={newSubtask}
                 onChange={(e) => setNewSubtask(e.target.value)}
                 placeholder="Nova subtarefa..."
-                className="flex-1 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="flex-1 text-sm rounded-xl border border-slate-200 dark:border-[#2A3547] bg-white dark:bg-[#19212E] px-3 py-1.5 outline-none focus:border-sky-500"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#1E2838] dark:hover:bg-slate-700 text-sm font-medium"
               >
                 <Plus className="w-4 h-4" />
               </button>
             </form>
           </div>
 
-          {/* Dependências Gantt */}
           <div>
-            <span className="block text-xs font-medium text-slate-500 mb-2 flex items-center gap-1.5">
-              <Link2 className="w-3.5 h-3.5" /> Depende de (Predecessoras no Gantt)
+            <span className="text-xs font-medium text-slate-500 mb-2 flex items-center gap-1.5">
+              <Link2 className="w-3.5 h-3.5" /> Depende de (Predecessoras)
             </span>
             <div className="space-y-1.5 mb-2">
               {taskPredDeps.map((dep) => {
@@ -297,9 +298,9 @@ export function TaskDrawer() {
                 return (
                   <div
                     key={dep.id}
-                    className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20"
+                    className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-sky-50/70 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/20"
                   >
-                    <span className="truncate font-medium text-indigo-700 dark:text-indigo-300">
+                    <span className="truncate font-medium text-sky-700 dark:text-sky-300">
                       {pred.title}
                     </span>
                     <button
@@ -317,7 +318,7 @@ export function TaskDrawer() {
                 <select
                   value={depSelect}
                   onChange={(e) => setDepSelect(e.target.value)}
-                  className="flex-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 outline-none"
+                  className="flex-1 text-xs rounded-xl border border-slate-200 dark:border-[#2A3547] bg-white dark:bg-[#19212E] px-2.5 py-1.5 outline-none"
                 >
                   <option value="">Selecionar tarefa predecessora...</option>
                   {candidatePredecessors.map((c) => (
@@ -332,7 +333,7 @@ export function TaskDrawer() {
                     await addDependency(depSelect, task.id)
                     setDepSelect('')
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700"
+                  className="btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold"
                 >
                   Vincular
                 </button>
@@ -340,14 +341,13 @@ export function TaskDrawer() {
             )}
           </div>
 
-          {/* Tags */}
           <div>
             <label className="block text-xs font-medium text-slate-500 mb-2">Tags</label>
             <div className="flex flex-wrap gap-1.5 mb-2">
               {task.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                  className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#1E2838] text-slate-700 dark:text-slate-300"
                 >
                   #{tag}
                   <button
@@ -372,11 +372,11 @@ export function TaskDrawer() {
                   }
                 }}
                 placeholder="Adicionar tag..."
-                className="flex-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 outline-none"
+                className="flex-1 text-xs rounded-xl border border-slate-200 dark:border-[#2A3547] bg-white dark:bg-[#19212E] px-3 py-1.5 outline-none"
               />
               <button
                 onClick={handleAddTag}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E2838] text-xs font-medium"
               >
                 + Tag
               </button>

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { addDays, differenceInCalendarDays, format, isWeekend, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { CalendarPlus, Diamond, Link2, Sparkles, X } from 'lucide-react'
+import { CalendarPlus, Diamond, Link2, X } from 'lucide-react'
 import type { Task } from '@shared/types'
 import { useAppStore } from '../../stores/useAppStore'
 import {
@@ -131,16 +131,16 @@ export function GanttView() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Toolbar */}
-      <div className="px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 backdrop-blur-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="px-6 py-3.5 border-b border-slate-200/85 dark:border-[#212A38] bg-white/80 dark:bg-[#11161F]/85 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-[#18202D] p-1 border border-slate-200/70 dark:border-[#263244]">
             {(['day', 'week', 'month'] as const).map((z) => (
               <button
                 key={z}
                 onClick={() => setZoom(z)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
                   zoom === z
-                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs'
+                    ? 'bg-white dark:bg-[#232F42] text-sky-600 dark:text-sky-300 shadow-xs'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
@@ -150,7 +150,7 @@ export function GanttView() {
           </div>
           <button
             onClick={scrollToToday}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#283344] bg-white dark:bg-[#18202D] text-xs font-semibold hover:border-sky-400 transition"
           >
             Hoje
           </button>
@@ -158,8 +158,8 @@ export function GanttView() {
 
         <div className="flex items-center gap-2">
           {linkSourceId ? (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-medium">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-500/30 text-sky-700 dark:text-sky-300 text-xs font-medium">
+              <Link2 className="w-3.5 h-3.5" />
               Clique na tarefa sucessora para criar dependência
               <button onClick={() => setLinkSourceId(null)} className="hover:text-rose-500">
                 <X className="w-3.5 h-3.5" />
@@ -176,8 +176,8 @@ export function GanttView() {
       {/* Main Split View */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Task List */}
-        <div className="w-72 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col overflow-hidden">
-          <div className="h-12 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <div className="w-72 shrink-0 border-r border-slate-200 dark:border-[#212A38] bg-white dark:bg-[#141A23] flex flex-col overflow-hidden">
+          <div className="h-12 px-4 border-b border-slate-200 dark:border-[#212A38] flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
             <span>Tarefa ({scheduledTasks.length})</span>
             <span>Progresso</span>
           </div>
@@ -187,7 +187,7 @@ export function GanttView() {
               <div
                 key={t.id}
                 style={{ height: ROW_HEIGHT }}
-                className="px-3 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition group"
+                className="px-3 border-b border-slate-100 dark:border-[#1E2736] flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-[#1A2230] transition group"
               >
                 <button
                   onClick={() => setSelectedTaskId(t.id)}
@@ -202,16 +202,16 @@ export function GanttView() {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     onClick={() => setLinkSourceId(t.id)}
-                    title="Vincular dependência a partir desta tarefa"
+                    title="Vincular dependência"
                     className={`p-1 rounded opacity-0 group-hover:opacity-100 transition ${
                       linkSourceId === t.id
-                        ? 'opacity-100 bg-indigo-100 text-indigo-600'
-                        : 'text-slate-400 hover:text-indigo-600'
+                        ? 'opacity-100 bg-sky-100 text-sky-600'
+                        : 'text-slate-400 hover:text-sky-600'
                     }`}
                   >
                     <Link2 className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-[11px] font-semibold text-slate-500 w-8 text-right">
+                  <span className="text-[11px] font-semibold text-slate-500 w-8 text-right tabular-nums">
                     {t.progress}%
                   </span>
                 </div>
@@ -219,7 +219,7 @@ export function GanttView() {
             ))}
 
             {unscheduledTasks.length > 0 && (
-              <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/30 space-y-1.5">
+              <div className="p-3 border-t border-slate-200 dark:border-[#212A38] bg-slate-50/70 dark:bg-[#0F141C] space-y-1.5">
                 <div className="text-[11px] font-semibold text-slate-400 uppercase">
                   Sem datas ({unscheduledTasks.length})
                 </div>
@@ -234,7 +234,7 @@ export function GanttView() {
                         const todayStr = format(new Date(), 'yyyy-MM-dd')
                         void updateTask({ id: t.id, startDate: todayStr, dueDate: todayStr })
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 shrink-0"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-100 shrink-0"
                     >
                       <CalendarPlus className="w-3 h-3" /> Hoje
                     </button>
@@ -246,10 +246,10 @@ export function GanttView() {
         </div>
 
         {/* Right Timeline */}
-        <div ref={timelineRef} className="flex-1 overflow-auto relative bg-slate-50/60 dark:bg-slate-950/40">
+        <div ref={timelineRef} className="flex-1 overflow-auto relative bg-slate-50/50 dark:bg-[#0E1219]">
           <div style={{ width: totalWidth, minWidth: '100%' }} className="relative">
             {/* Timeline Header */}
-            <div className="h-12 sticky top-0 z-20 flex border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs">
+            <div className="h-12 sticky top-0 z-20 flex border-b border-slate-200 dark:border-[#212A38] bg-white/95 dark:bg-[#141A23]/95 backdrop-blur-xs">
               {daysList.map((d, idx) => {
                 const isTodayCell = idx === todayOffsetDays
                 const showLabel =
@@ -261,11 +261,11 @@ export function GanttView() {
                   <div
                     key={idx}
                     style={{ width: dayWidth }}
-                    className={`shrink-0 border-r border-slate-100 dark:border-slate-800/70 flex flex-col items-center justify-center text-[10px] ${
+                    className={`shrink-0 border-r border-slate-100 dark:border-[#1E2736] flex flex-col items-center justify-center text-[10px] tabular-nums ${
                       isTodayCell
-                        ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-bold'
+                        ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300 font-bold'
                         : isWeekend(d)
-                          ? 'bg-slate-50/80 dark:bg-slate-900/50 text-slate-400'
+                          ? 'bg-slate-50/80 dark:bg-[#11161F] text-slate-400'
                           : 'text-slate-500'
                     }`}
                   >
@@ -287,28 +287,25 @@ export function GanttView() {
               className="relative"
               style={{ height: Math.max(scheduledTasks.length * ROW_HEIGHT, 300) }}
             >
-              {/* Weekend columns */}
               <div className="absolute inset-0 flex pointer-events-none">
                 {daysList.map((d, idx) => (
                   <div
                     key={idx}
                     style={{ width: dayWidth }}
-                    className={`h-full shrink-0 border-r border-slate-100 dark:border-slate-800/50 ${
-                      isWeekend(d) ? 'bg-slate-100/45 dark:bg-slate-900/35' : ''
+                    className={`h-full shrink-0 border-r border-slate-100 dark:border-[#1A2230] ${
+                      isWeekend(d) ? 'bg-slate-100/45 dark:bg-white/[0.015]' : ''
                     }`}
                   />
                 ))}
               </div>
 
-              {/* Today Line */}
               {todayOffsetDays >= 0 && todayOffsetDays < range.totalDays && (
                 <div
                   style={{ left: todayOffsetDays * dayWidth + dayWidth / 2 }}
-                  className="absolute top-0 bottom-0 w-0.5 bg-indigo-500/80 z-10 pointer-events-none"
+                  className="absolute top-0 bottom-0 w-0.5 bg-sky-500 z-10 pointer-events-none"
                 />
               )}
 
-              {/* Dependency Arrows SVG */}
               <svg
                 className="absolute inset-0 pointer-events-none z-10"
                 width={totalWidth}
@@ -323,7 +320,7 @@ export function GanttView() {
                     refY="3.5"
                     orient="auto"
                   >
-                    <polygon points="0 0, 7 3.5, 0 7" fill="#6366f1" />
+                    <polygon points="0 0, 7 3.5, 0 7" fill="#0ea5e9" />
                   </marker>
                   <marker
                     id="arrow-conflict"
@@ -358,7 +355,7 @@ export function GanttView() {
                       <path
                         d={d}
                         fill="none"
-                        stroke={violated ? '#f43f5e' : '#6366f1'}
+                        stroke={violated ? '#f43f5e' : '#0ea5e9'}
                         strokeWidth={2}
                         strokeDasharray={violated ? '4 3' : undefined}
                         markerEnd={violated ? 'url(#arrow-conflict)' : 'url(#arrow-normal)'}
@@ -374,19 +371,18 @@ export function GanttView() {
                 })}
               </svg>
 
-              {/* Task Rows & Bars */}
               {scheduledTasks.length === 0 && (
                 <div className="absolute inset-0 flex items-center justify-center p-6 pointer-events-none">
-                  <div className="max-w-sm rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 text-center shadow-sm">
+                  <div className="surface-card max-w-sm rounded-2xl p-4 text-center">
                     <div className="text-sm font-semibold">Nenhuma tarefa com datas no cronograma</div>
                     <p className="text-xs text-slate-500 mt-1">
-                      Crie uma tarefa no Kanban (ou peça ao Lumi) com data de início/prazo para
-                      visualizar barras, marcos e dependências aqui.
+                      Adicione data de início/prazo em uma tarefa para visualizar barras, marcos e dependências.
                     </p>
                   </div>
                 </div>
               )}
-              {scheduledTasks.map((task, idx) => {
+
+              {scheduledTasks.map((task) => {
                 const isDragging = drag?.taskId === task.id
                 const displayTask = isDragging
                   ? (() => {
@@ -407,7 +403,7 @@ export function GanttView() {
                   <div
                     key={task.id}
                     style={{ height: ROW_HEIGHT }}
-                    className="relative border-b border-slate-100/80 dark:border-slate-800/60"
+                    className="relative border-b border-slate-100/80 dark:border-[#1A2230]"
                   >
                     {geom &&
                       (task.isMilestone ? (
@@ -421,7 +417,7 @@ export function GanttView() {
                           title={`${task.title} (Marco)`}
                           className="absolute z-20 w-7 h-7 flex items-center justify-center cursor-pointer hover:scale-110 transition"
                         >
-                          <Diamond className="w-6 h-6 fill-violet-500 text-violet-700 dark:text-violet-300 drop-shadow-xs" />
+                          <Diamond className="w-6 h-6 fill-amber-400 text-amber-600 drop-shadow-xs" />
                         </div>
                       ) : (
                         <div
@@ -436,26 +432,20 @@ export function GanttView() {
                             borderColor: barColor
                           }}
                           className={`group/bar absolute z-20 rounded-lg border flex items-center px-2 cursor-grab active:cursor-grabbing select-none overflow-hidden shadow-xs transition-shadow ${
-                            isDragging ? 'ring-2 ring-indigo-500 shadow-lg' : 'hover:shadow-md'
-                          } ${linkSourceId && linkSourceId !== task.id ? 'ring-2 ring-indigo-400/60' : ''}`}
+                            isDragging ? 'ring-2 ring-sky-500 shadow-lg' : 'hover:shadow-md'
+                          } ${linkSourceId && linkSourceId !== task.id ? 'ring-2 ring-sky-400/60' : ''}`}
                         >
-                          {/* Progress fill */}
                           <div
                             style={{ width: `${task.progress}%`, backgroundColor: barColor }}
                             className="absolute inset-y-0 left-0 opacity-30 pointer-events-none"
                           />
-
-                          {/* Left resize handle */}
                           <div
                             onMouseDown={(e) => startBarDrag(e, task, 'resize-start')}
                             className="absolute inset-y-0 left-0 w-2 cursor-ew-resize opacity-0 group-hover/bar:opacity-100 bg-black/15"
                           />
-
                           <span className="relative text-[11px] font-semibold truncate text-slate-800 dark:text-slate-100">
                             {task.title}
                           </span>
-
-                          {/* Right resize handle */}
                           <div
                             onMouseDown={(e) => startBarDrag(e, task, 'resize-end')}
                             className="absolute inset-y-0 right-0 w-2 cursor-ew-resize opacity-0 group-hover/bar:opacity-100 bg-black/15"

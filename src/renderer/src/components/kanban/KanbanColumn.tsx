@@ -38,21 +38,24 @@ export function KanbanColumn({
 
   return (
     <div
-      className={`w-80 shrink-0 flex flex-col max-h-full rounded-2xl bg-slate-100/80 dark:bg-slate-900/60 border transition ${
+      className={`w-80 shrink-0 flex flex-col max-h-full rounded-2xl bg-slate-100/85 dark:bg-[#131923] border overflow-hidden transition ${
         isOver
-          ? 'border-indigo-400 ring-2 ring-indigo-500/20'
-          : 'border-slate-200/80 dark:border-slate-800'
+          ? 'border-sky-400 ring-2 ring-sky-500/20'
+          : 'border-slate-200/85 dark:border-[#222B3A]'
       }`}
     >
+      {/* Colored Top Accent */}
+      <div className="h-1 w-full" style={{ backgroundColor: column.color }} />
+
       {/* Header */}
-      <div className="px-3.5 py-3 flex items-center justify-between gap-2">
+      <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className="w-2.5 h-2.5 rounded-full shrink-0"
             style={{ backgroundColor: column.color }}
           />
           <h3 className="font-semibold text-sm truncate">{column.title}</h3>
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-[#1B2433] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-[#2A3547] tabular-nums">
             {tasks.length}
             {column.wipLimit !== null ? `/${column.wipLimit}` : ''}
           </span>
@@ -64,7 +67,7 @@ export function KanbanColumn({
         </div>
         <button
           onClick={() => setAdding(true)}
-          className="p-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-800 transition"
+          className="p-1 rounded-lg text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-white dark:hover:bg-[#1B2433] transition"
           title="Nova tarefa nesta coluna"
         >
           <Plus className="w-4 h-4" />
@@ -82,7 +85,7 @@ export function KanbanColumn({
         {adding ? (
           <form
             onSubmit={handleSubmit}
-            className="rounded-xl bg-white dark:bg-slate-900 border border-indigo-400 p-2.5 space-y-2 shadow-sm"
+            className="surface-card rounded-xl border-sky-400 p-2.5 space-y-2"
           >
             <input
               autoFocus
@@ -110,7 +113,7 @@ export function KanbanColumn({
               </button>
               <button
                 type="submit"
-                className="px-3 py-1 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
+                className="btn-primary px-3 py-1 text-xs font-semibold rounded-lg"
               >
                 Criar
               </button>
@@ -119,7 +122,7 @@ export function KanbanColumn({
         ) : (
           <button
             onClick={() => setAdding(true)}
-            className="w-full py-2 rounded-xl border border-dashed border-slate-300/80 dark:border-slate-700/80 text-xs text-slate-500 hover:text-indigo-600 hover:border-indigo-400 dark:hover:text-indigo-400 flex items-center justify-center gap-1 transition"
+            className="w-full py-2 rounded-xl border border-dashed border-slate-300/90 dark:border-slate-700 text-xs font-medium text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-400 flex items-center justify-center gap-1 transition"
           >
             <Plus className="w-3.5 h-3.5" /> Adicionar tarefa
           </button>
